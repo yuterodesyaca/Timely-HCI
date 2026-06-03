@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Timely – Smart Scheduling for Binusians</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --t50:#e0f5ef;--t100:#b3e6d5;--t200:#7dd4b8;--t300:#3fbf96;--t400:#12a97c;--t500:#0a9268;--t600:#077a56;--t700:#055f42;--t800:#03462f;
+  --mint:#e8faf4;--coral:#ff6b5b;--amber:#f5a623;--lav:#7c6af7;--sky:#38b4f0;--pink:#f06292;
+  --bg:#f7faf9;--card:#ffffff;--tx:#1a2e26;--tx2:#4a7060;--tx3:#8aada1;--bd:#d4ebe3;
+  --font:'DM Sans',sans-serif;--disp:'DM Serif Display',serif;
+}
+body { font-family:var(--font); background:#e2ecea; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:24px 16px 60px; color:var(--tx); }
+
+/* TOP BAR */
+.topbar { width:100%; max-width:960px; display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px; }
+.logo { font-family:var(--disp); font-size:30px; color:var(--t500); letter-spacing:-1px; }
+.logo span { color:var(--t300); }
+.navpills { display:flex; gap:5px; flex-wrap:wrap; }
+.pill { background:white; border:1.5px solid var(--bd); color:var(--tx2); font-size:11px; font-weight:500; padding:5px 12px; border-radius:20px; cursor:pointer; transition:all .15s; }
+.pill:hover,.pill.on { background:var(--t500); border-color:var(--t500); color:white; }
+
+/* SECTION HEADER */
+.sechead { width:100%; max-width:960px; display:flex; align-items:center; gap:10px; margin:28px 0 14px; }
+.sechead h2 { font-family:var(--disp); font-size:19px; color:var(--tx); white-space:nowrap; }
+.secline { flex:1; height:1px; background:var(--bd); }
+.seccnt { font-size:11px; color:var(--tx3); background:white; padding:2px 10px; border-radius:20px; border:1px solid var(--bd); }
+
+/* INFO CARD */
+.infocard { width:100%; max-width:960px; background:white; border-radius:18px; padding:20px 24px; border:1.5px solid var(--t100); margin-bottom:8px; }
+.infocard h3 { font-size:14px; font-weight:700; color:var(--tx); margin-bottom:10px; }
+.infocard ul { padding-left:18px; display:flex; flex-direction:column; gap:5px; }
+.infocard li { font-size:12px; color:var(--tx2); line-height:1.6; }
+.infocard li strong { color:var(--t600); }
+.itag { display:inline-flex; background:var(--mint); border:1.5px solid var(--t200); border-radius:8px; padding:3px 10px; font-size:11px; font-weight:600; color:var(--t600); margin:4px 4px 0 0; }
+
+/* GRID */
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:20px; width:100%; max-width:960px; }
+.scrwrap { display:flex; flex-direction:column; align-items:center; }
+.scrlabel { font-size:11px; font-weight:600; color:var(--tx2); margin-bottom:8px; text-align:center; letter-spacing:.2px; }
+
+/* PHONE */
+.phone { background:#181818; border-radius:42px; padding:10px; box-shadow:0 10px 50px rgba(0,0,0,.32); width:100%; max-width:270px; position:relative; }
+.phone::before { content:''; display:block; width:72px; height:5px; background:#2a2a2a; border-radius:3px; margin:0 auto 8px; }
+.screen { background:var(--bg); border-radius:32px; overflow:hidden; min-height:510px; display:flex; flex-direction:column; position:relative; }
+
+/* COMMON PARTS */
+.sbar { background:white; display:flex; justify-content:space-between; padding:7px 14px 4px; font-size:10px; font-weight:600; color:var(--tx); flex-shrink:0; }
+.ihead { background:white; padding:11px 14px 10px; border-bottom:1px solid var(--bd); display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.ihead h3 { font-size:14px; font-weight:700; color:var(--tx); flex:1; }
+.ihead .act { font-size:11px; font-weight:600; color:var(--t500); cursor:pointer; }
+.backbtn { width:28px; height:28px; border-radius:9px; background:var(--mint); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
+.backbtn svg { width:14px; height:14px; }
+.bnav { background:white; border-top:1px solid var(--bd); display:flex; justify-content:space-around; padding:7px 0 10px; flex-shrink:0; }
+.ni { display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; flex:1; }
+.ni svg { width:20px; height:20px; }
+.ni span { font-size:9px; font-weight:500; color:var(--tx3); }
+.ni.on span { color:var(--t500); }
+.scroll { flex:1; overflow:auto; }
+.fab { position:absolute; bottom:58px; right:14px; width:42px; height:42px; background:var(--t500); border-radius:14px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 16px rgba(10,146,104,.4); cursor:pointer; z-index:5; }
+.fab svg { width:20px; height:20px; }
+
+/* ── SCREEN 1 LOGIN ── */
+.login { background:linear-gradient(155deg,var(--t500),var(--t700)); flex:1; display:flex; flex-direction:column; align-items:center; padding:28px 18px 20px; }
+.llogo { display:flex; flex-direction:column; align-items:center; gap:7px; margin-bottom:22px; }
+.licon { width:56px; height:56px; background:rgba(255,255,255,.18); border-radius:16px; display:flex; align-items:center; justify-content:center; }
+.licon svg { width:28px; height:28px; }
+.llogo h1 { font-family:var(--disp); font-size:28px; color:white; }
+.llogo p { font-size:10px; color:rgba(255,255,255,.7); text-align:center; max-width:170px; line-height:1.4; }
+.lcard { background:white; border-radius:18px; padding:18px; width:100%; display:flex; flex-direction:column; gap:10px; }
+.lcard h2 { font-size:14px; font-weight:700; color:var(--tx); }
+.fl { font-size:10px; font-weight:600; color:var(--tx3); text-transform:uppercase; letter-spacing:.6px; margin-bottom:3px; }
+.fi { background:var(--mint); border:1.5px solid var(--bd); border-radius:10px; padding:8px 11px; font-size:11px; color:var(--tx); }
+.fi.ph { color:var(--tx3); }
+.btnp { background:var(--t500); color:white; border-radius:12px; padding:10px; font-size:12px; font-weight:700; text-align:center; cursor:pointer; border:none; font-family:var(--font); }
+.div { display:flex; align-items:center; gap:8px; font-size:10px; color:var(--tx3); }
+.div::before,.div::after { content:''; flex:1; height:1px; background:var(--bd); }
+.btnb { background:var(--mint); border:1.5px solid var(--t200); border-radius:12px; padding:9px; font-size:11px; font-weight:600; color:var(--t600); text-align:center; cursor:pointer; }
+
+/* ── SCREEN 2 DASHBOARD ── */
+.dhead { background:white; padding:11px 14px 9px; border-bottom:1px solid var(--bd); flex-shrink:0; }
+.dhtop { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.gr { font-size:10px; color:var(--tx3); }
+.gr strong { font-size:13px; color:var(--tx); font-weight:700; display:block; }
+.ava { width:32px; height:32px; border-radius:50%; background:var(--t100); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:var(--t600); flex-shrink:0; }
+.wstrip { display:flex; gap:3px; justify-content:space-between; }
+.dc { flex:1; text-align:center; padding:4px 1px; border-radius:8px; font-size:9px; color:var(--tx3); cursor:pointer; }
+.dc .dn { font-weight:500; }
+.dc .dd { font-size:11px; font-weight:700; color:var(--tx); margin-top:1px; }
+.dc.act { background:var(--t500); }
+.dc.act .dn,.dc.act .dd { color:white; }
+.agenda { flex:1; padding:8px 12px; overflow:auto; display:flex; flex-direction:column; gap:6px; }
+.adl { font-size:9px; font-weight:700; color:var(--tx3); text-transform:uppercase; letter-spacing:.8px; margin-top:3px; margin-bottom:1px; }
+.ai { background:white; border-radius:12px; padding:9px 11px; border-left:3px solid transparent; display:flex; align-items:center; gap:9px; box-shadow:0 1px 4px rgba(0,0,0,.06); }
+.ai.cl { border-color:var(--t400); }
+.ai.tk { border-color:var(--amber); }
+.ai.org { border-color:var(--lav); }
+.ai.cf { border-color:var(--coral); background:#fff5f4; }
+.adot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.adot.cl { background:var(--t400); }
+.adot.tk { background:var(--amber); }
+.adot.org { background:var(--lav); }
+.adot.cf { background:var(--coral); }
+.ainfo { flex:1; }
+.atit { font-size:11px; font-weight:700; color:var(--tx); }
+.asub { font-size:9px; color:var(--tx3); margin-top:1px; }
+.atim { font-size:9px; font-weight:700; color:var(--tx2); text-align:right; flex-shrink:0; }
+.cbadge { background:#ff6b5b22; color:var(--coral); font-size:8px; font-weight:800; padding:2px 5px; border-radius:5px; }
+
+/* ── SCREEN 3 ADD TASK ── */
+.overlay { flex:1; background:rgba(26,46,38,.35); display:flex; flex-direction:column; justify-content:flex-end; }
+.bsheet { background:white; border-radius:20px 20px 0 0; padding:12px 16px 22px; display:flex; flex-direction:column; gap:10px; }
+.shandle { width:34px; height:4px; background:var(--bd); border-radius:2px; margin:0 auto 4px; }
+.stit { font-size:14px; font-weight:700; color:var(--tx); display:flex; align-items:center; justify-content:space-between; }
+.xbtn { width:22px; height:22px; background:var(--mint); border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--tx2); cursor:pointer; }
+.fr { display:flex; flex-direction:column; gap:3px; }
+.chips { display:flex; gap:5px; flex-wrap:wrap; }
+.chip { padding:4px 9px; border-radius:20px; font-size:10px; font-weight:600; border:1.5px solid; cursor:pointer; }
+.chip.tl { border-color:var(--t300); color:var(--t600); background:var(--mint); }
+.chip.am { border-color:#f5a62360; color:#a06800; background:#fff9ec; }
+.chip.pk { border-color:#f0629260; color:#b03060; background:#fff0f5; }
+.chip.sk { border-color:#38b4f060; color:#006d9e; background:#f0f9ff; }
+.chip.sel { background:var(--t500); color:white; border-color:var(--t500); }
+.dtr { display:flex; gap:7px; }
+.dtr .fr { flex:1; }
+.calert { background:#fff3f2; border:1.5px solid #ffcfcb; border-radius:10px; padding:8px 11px; display:flex; gap:7px; }
+.cai { font-size:13px; flex-shrink:0; margin-top:1px; }
+.cat { font-size:10px; color:#c0392b; line-height:1.5; }
+.cat strong { display:block; font-size:11px; font-weight:700; margin-bottom:2px; }
+.arow { display:flex; gap:7px; }
+.btns { flex:1; padding:9px; border-radius:11px; background:var(--mint); border:1.5px solid var(--t200); font-size:11px; font-weight:700; color:var(--t600); text-align:center; cursor:pointer; font-family:var(--font); }
+
+/* ── SCREEN 4 AI ── */
+.aihdr { background:white; padding:12px 14px 10px; border-bottom:1px solid var(--bd); display:flex; align-items:center; gap:9px; flex-shrink:0; }
+.aibadge { background:linear-gradient(135deg,var(--t400),var(--t600)); border-radius:11px; padding:6px 10px; display:flex; align-items:center; gap:5px; box-shadow:0 2px 8px rgba(10,146,104,.3); }
+.aibadge svg { width:14px; height:14px; }
+.aibadge span { font-size:12px; font-weight:700; color:white; }
+.aisub { font-size:10px; color:var(--tx2); line-height:1.4; flex:1; }
+.chat { flex:1; padding:10px 12px; overflow:auto; display:flex; flex-direction:column; gap:9px; }
+.bw { display:flex; flex-direction:column; gap:3px; }
+.bw.u { align-items:flex-end; }
+.bw.b { align-items:flex-start; }
+.bub { padding:8px 11px; border-radius:15px; max-width:88%; font-size:10.5px; line-height:1.55; }
+.bub.u { background:var(--t500); color:white; border-bottom-right-radius:4px; }
+.bub.b { background:white; color:var(--tx); border:1px solid var(--bd); border-bottom-left-radius:4px; }
+.slots { display:flex; flex-direction:column; gap:5px; margin-top:3px; }
+.slot { background:var(--mint); border:1.5px solid var(--t200); border-radius:11px; padding:7px 10px; display:flex; align-items:center; gap:7px; cursor:pointer; transition:all .15s; }
+.slot:hover { background:var(--t100); }
+.slot.best { border-color:var(--t400); }
+.slt { font-size:11px; font-weight:700; color:var(--t600); flex:1; }
+.slb { font-size:9px; color:var(--tx2); }
+.spick { background:var(--t500); color:white; font-size:9px; font-weight:700; padding:2px 7px; border-radius:5px; }
+.besttag { font-size:8px; background:var(--t500); color:white; padding:1px 5px; border-radius:4px; font-weight:700; margin-left:4px; }
+.aibar { background:white; border-top:1px solid var(--bd); padding:9px 11px; display:flex; gap:7px; align-items:center; flex-shrink:0; }
+.aiinput { flex:1; background:var(--mint); border:1.5px solid var(--bd); border-radius:18px; padding:7px 13px; font-size:11px; color:var(--tx3); }
+.aisend { width:32px; height:32px; background:var(--t500); border-radius:9px; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
+.aisend svg { width:14px; height:14px; }
+
+/* ── SCREEN 5 REMINDERS ── */
+.rlist { flex:1; padding:10px 12px; display:flex; flex-direction:column; gap:7px; overflow:auto; }
+.rlabel { font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--tx3); padding:0 2px; }
+.rcard { background:white; border-radius:13px; padding:11px 12px; border:1.5px solid var(--bd); }
+.rctop { display:flex; align-items:center; gap:7px; margin-bottom:6px; }
+.rdot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.rtit { font-size:11px; font-weight:700; color:var(--tx); flex:1; }
+.tog { width:30px; height:17px; border-radius:9px; position:relative; cursor:pointer; flex-shrink:0; }
+.tog.on { background:var(--t500); }
+.tog.off { background:var(--bd); }
+.tog::after { content:''; position:absolute; width:12px; height:12px; border-radius:50%; background:white; top:2.5px; transition:left .18s; }
+.tog.on::after { left:15px; }
+.tog.off::after { left:2.5px; }
+.rmeta { font-size:9px; color:var(--tx3); margin-bottom:7px; }
+.rmeta span { color:var(--tx2); font-weight:600; }
+.ropts { display:flex; gap:5px; flex-wrap:wrap; }
+.ro { padding:3px 8px; border-radius:7px; font-size:9px; font-weight:700; border:1.5px solid; cursor:pointer; }
+.ro.on { background:var(--t500); color:white; border-color:var(--t500); }
+.ro.off { background:var(--mint); color:var(--t600); border-color:var(--t300); }
+
+/* ── SCREEN 6 NOTIFICATIONS ── */
+.nlist { flex:1; padding:9px 11px; display:flex; flex-direction:column; gap:5px; overflow:auto; }
+.nitem { background:white; border-radius:11px; padding:9px 11px; display:flex; gap:9px; align-items:flex-start; border:1px solid var(--bd); }
+.nitem.unr { border-left:3px solid var(--t400); background:var(--mint); }
+.nico { width:30px; height:30px; border-radius:9px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.nico svg { width:15px; height:15px; }
+.nico.tl { background:var(--t100); }
+.nico.am { background:#fff3dc; }
+.nico.co { background:#ffeeed; }
+.nico.lv { background:#f0eeff; }
+.nb { flex:1; }
+.nt { font-size:11px; font-weight:700; color:var(--tx); margin-bottom:2px; }
+.nd { font-size:10px; color:var(--tx2); line-height:1.5; }
+.ntm { font-size:9px; color:var(--tx3); white-space:nowrap; }
+
+/* ── SCREEN 7 SETTINGS ── */
+.pbanner { background:linear-gradient(135deg,var(--t500),var(--t700)); padding:18px 14px 14px; display:flex; align-items:center; gap:11px; flex-shrink:0; }
+.pava { width:46px; height:46px; border-radius:50%; background:rgba(255,255,255,.25); display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; color:white; border:2px solid rgba(255,255,255,.4); }
+.pinfo h3 { font-size:13px; font-weight:700; color:white; }
+.pinfo p { font-size:10px; color:rgba(255,255,255,.7); margin-top:1px; }
+.pbadge { background:rgba(255,255,255,.2); padding:2px 7px; border-radius:5px; font-size:9px; color:white; font-weight:700; margin-top:3px; display:inline-block; }
+.slist { padding:8px 12px; display:flex; flex-direction:column; gap:5px; overflow:auto; flex:1; }
+.ssl { font-size:9px; font-weight:700; letter-spacing:.8px; text-transform:uppercase; color:var(--tx3); margin-top:5px; padding:0 2px; }
+.srow { background:white; border-radius:11px; padding:10px 11px; display:flex; align-items:center; gap:9px; border:1px solid var(--bd); cursor:pointer; }
+.sico { width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.sico svg { width:14px; height:14px; }
+.sico.tl { background:var(--mint); }
+.sico.am { background:#fff3dc; }
+.sico.co { background:#ffeeed; }
+.sico.lv { background:#f0eeff; }
+.stxt { flex:1; }
+.stxt h4 { font-size:11px; font-weight:700; color:var(--tx); }
+.stxt p { font-size:9px; color:var(--tx3); margin-top:1px; }
+.chev { color:var(--tx3); font-size:12px; }
+
+/* ── SCREEN 8 SYNC ── */
+.oscreen { flex:1; display:flex; flex-direction:column; align-items:center; padding:16px 16px 20px; gap:0; overflow:auto; }
+.syncill { width:100%; background:var(--mint); border-radius:16px; height:110px; display:flex; align-items:center; justify-content:center; margin-bottom:14px; position:relative; overflow:hidden; }
+.sring { width:60px; height:60px; border-radius:50%; border:2px solid var(--t300); position:absolute; animation:pr 2s ease-out infinite; }
+.sring:nth-child(2) { width:80px; height:80px; animation-delay:.5s; opacity:.6; }
+.sring:nth-child(3) { width:100px; height:100px; animation-delay:1s; opacity:.3; }
+@keyframes pr { 0%{transform:scale(.8);opacity:.8} 100%{transform:scale(1.3);opacity:0} }
+.sctr { width:42px; height:42px; border-radius:13px; background:var(--t500); display:flex; align-items:center; justify-content:center; z-index:1; box-shadow:0 4px 14px rgba(10,146,104,.4); }
+.sctr svg { width:22px; height:22px; }
+.otit { font-family:var(--disp); font-size:18px; color:var(--tx); text-align:center; margin-bottom:5px; }
+.odesc { font-size:10px; color:var(--tx2); text-align:center; line-height:1.6; margin-bottom:13px; }
+.slist2 { width:100%; display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
+.step { display:flex; align-items:center; gap:9px; background:white; border-radius:11px; padding:8px 11px; border:1px solid var(--bd); }
+.snum { width:20px; height:20px; border-radius:50%; background:var(--t500); color:white; font-size:9px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.snum.done { background:var(--t200); }
+.step span { font-size:11px; color:var(--tx); font-weight:500; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">Timely<span>.</span></div>
+  <nav class="navpills">
+    <div class="pill on">Login</div>
+    <div class="pill">Dashboard</div>
+    <div class="pill">Add Task ★</div>
+    <div class="pill">AI Assistant ★</div>
+    <div class="pill">Reminders ★</div>
+    <div class="pill">Notifications</div>
+    <div class="pill">Settings</div>
+    <div class="pill">Sync Setup</div>
+  </nav>
+</div>
+
+<!-- INFO CARD -->
+<div class="infocard">
+  <h3>🚀 Startup Instructions — Timely High-Fidelity Prototype (TA05)</h3>
+  <ul>
+    <li><strong>Platform:</strong> Desktop browser — Chrome, Edge, or Firefox. No installation needed.</li>
+    <li><strong>Requirements:</strong> Internet connection for Google Fonts. No backend, no login credentials required.</li>
+    <li><strong>How to use:</strong> Scroll down to view all 8 mobile screens. Each is a high-fidelity static mockup. Interactions are visually simulated.</li>
+    <li><strong>3 Main Functions (★):</strong> Add Personal Task (Screen 3) · AI Scheduling Assistant (Screen 4) · Smart Reminder (Screen 5).</li>
+    <li><strong>For evaluators:</strong> Follow the flow — Login → Dashboard → Add Task (notice conflict alert) → AI Assistant (slot suggestions) → Reminders (toggle options).</li>
+  </ul>
+  <div style="margin-top:10px;display:flex;flex-wrap:wrap;">
+    <span class="itag">HTML / CSS / JS</span>
+    <span class="itag">No Backend</span>
+    <span class="itag">Mobile-first UI</span>
+    <span class="itag">Teal & White</span>
+    <span class="itag">8 Screens</span>
+    <span class="itag">DM Sans + DM Serif Display</span>
+  </div>
+</div>
+
+<!-- SECTION: AUTH -->
+<div class="sechead">
+  <h2>Authentication</h2><div class="secline"></div><span class="seccnt">1 screen</span>
+</div>
+<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));">
+
+  <!-- S1: LOGIN -->
+  <div class="scrwrap">
+    <div class="scrlabel">Screen 1 — Login</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="sbar"><span style="font-size:11px;font-weight:700">9:41</span><span>◼◼◼ WiFi ▌</span></div>
+        <div class="login">
+          <div class="llogo">
+            <div class="licon">
+              <svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="11" stroke="white" stroke-width="2"/><path d="M16 10v6l4 2" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+            <h1>Timely</h1>
+            <p>Smart Scheduling for Binusians</p>
+          </div>
+          <div class="lcard">
+            <h2>Welcome back 👋</h2>
+            <div class="fr"><div class="fl">NIM / Email</div><div class="fi ph">e.g. 2902580255@binus.ac.id</div></div>
+            <div class="fr"><div class="fl">Password</div><div class="fi">••••••••</div></div>
+            <div style="text-align:right;font-size:10px;color:var(--t500);cursor:pointer;font-weight:600;margin-top:-3px;">Forgot password?</div>
+            <button class="btnp">Sign In</button>
+            <div class="div">or continue with</div>
+            <div class="btnb">🔗 Login with Binusmaya SSO</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION: MAIN -->
+<div class="sechead">
+  <h2>Main App</h2><div class="secline"></div><span class="seccnt">4 screens</span>
+</div>
+<div class="grid">
+
+  <!-- S2: DASHBOARD -->
+  <div class="scrwrap">
+    <div class="scrlabel">Screen 2 — Dashboard (Home)</div>
+    <div class="phone">
+      <div class="screen" style="min-height:560px;">
+        <div class="sbar"><span style="font-size:11px;font-weight:700">9:41</span><span>◼◼◼ WiFi ▌</span></div>
+        <div class="dhead">
+          <div class="dhtop">
+            <div class="gr">Wednesday, 8 April 2026<strong>Good morning, Yutero ☀️</strong></div>
+            <div class="ava">YD</div>
+          </div>
+          <div class="wstrip">
+            <div class="dc"><div class="dn">Sun</div><div class="dd">6</div></div>
+            <div class="dc"><div class="dn" style="color:var(--coral)">Mon·</div><div class="dd">7</div></div>
+            <div class="dc act"><div class="dn">Tue</div><div class="dd">8</div></div>
+            <div class="dc"><div class="dn" style="color:var(--coral)">Wed·</div><div class="dd">9</div></div>
+            <div class="dc"><div class="dn">Thu</div><div class="dd">10</div></div>
+            <div class="dc"><div class="dn" style="color:var(--coral)">Fri·</div><div class="dd">11</div></div>
+            <div class="dc"><div class="dn">Sat</div><div class="dd">12</div></div>
+          </div>
+        </div>
+        <div class="agenda">
+          <div class="adl">Today — 8 April</div>
+          <div class="ai cl">
+            <div class="adot cl"></div>
+            <div class="ainfo"><div class="atit">Human-Computer Interaction</div><div class="asub">Room 406 · LEC</div></div>
+            <div class="atim">08:00<br>–10:00</div>
+          </div>
+          <div class="ai tk">
+            <div class="adot tk"></div>
+            <div class="ainfo"><div class="atit">TA05 Prototype Submission</div><div class="asub">🔔 H-1 reminder set</div></div>
+            <div class="atim">Due<br>23:59</div>
+          </div>
+          <div class="ai cf">
+            <div class="adot cf"></div>
+            <div class="ainfo"><div class="atit">UKM Badminton Practice</div><div class="asub" style="color:var(--coral)">⚠ Conflicts with Algo class</div></div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;">
+              <div class="atim">13:00<br>–15:00</div>
+              <span class="cbadge">CONFLICT</span>
+            </div>
+          </div>
+          <div class="ai org">
+            <div class="adot org"></div>
+            <div class="ainfo"><div class="atit">HIMTI Weekly Meeting</div><div class="asub">Org · Zoom</div></div>
+            <div class="atim">16:00<br>–17:30</div>
+          </div>
+          <div class="adl">Tomorrow — 9 April</div>
+          <div class="ai cl">
+            <div class="adot cl"></div>
+            <div class="ainfo"><div class="atit">Algorithm Design</div><div class="asub">Room 502 · LEC</div></div>
+            <div class="atim">10:00<br>–12:00</div>
+          </div>
+        </div>
+        <div class="fab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </div>
+        <div class="bnav">
+          <div class="ni on"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" stroke="#0a9268"/><polyline points="9 22 9 12 15 12 15 22" stroke="#0a9268"/></svg><span style="color:var(--t500)">Home</span></div>
+          <div class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Calendar</span></div>
+          <div class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg><span>AI</span></div>
+          <div class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg><span>Alerts</span></div>
+          <div class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profile</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S3: ADD PERSONAL TASK -->
+  <div class="scrwrap">
+    <div class="scrlabel">Screen 3 — Add Personal Task ★</div>
+    <div class="phone">
+      <div class="screen" style="min-height:560px;">
+        <div class="sbar"><span style="font-size:11px;font-weight:700">9:41</span><span>◼◼◼ WiFi ▌</span></div>
+        <!-- blurred bg -->
+        <div style="filter:brightness(.6) blur(1.5px);flex-shrink:0;max-height:170px;overflow:hidden;">
+          <div class="dhead">
+            <div class="dhtop"><div class="gr">Wednesday, 8 April<strong>Good morning, Yutero ☀️</strong></div><div class="ava">YD</div></div>
+            <div class="wstrip">
+              <div class="dc"><div class="dn">Mon</div><div class="dd">7</div></div>
+              <div class="dc act"><div class="dn">Tue</div><div class="dd">8</div></div>
+              <div class="dc"><div class="dn">Wed</div><div class="dd">9</div></div>
+            </div>
+          </div>
+          <div class="agenda" style="max-height:90px;overflow:hidden;">
+            <div class="ai cl"><div class="adot cl"></div><div class="ainfo"><div class="atit">Human-Computer Interaction</div><div class="asub">Room 406</div></div><div class="atim">08:00</div></div>
+          </div>
+        </div>
+        <div class="overlay">
+          <div class="bsheet">
+            <div class="shandle"></div>
+            <div class="stit">Add New Task <div class="xbtn">✕</div></div>
+            <div class="fr"><div class="fl">Task Name</div><div class="fi">UKM Badminton Practice</div></div>
+            <div class="fr">
+              <div class="fl">Category</div>
+              <div class="chips">
+                <div class="chip tl">Class</div>
+                <div class="chip am">Assignment</div>
+                <div class="chip pk">Personal</div>
+                <div class="chip sk sel">Org / UKM</div>
+              </div>
+            </div>
+            <div class="dtr">
+              <div class="fr"><div class="fl">Date</div><div class="fi">Tue, 8 Apr 2026</div></div>
+              <div class="fr"><div class="fl">Time</div><div class="fi">13:00–15:00</div></div>
+            </div>
+            <div class="fr"><div class="fl">Note</div><div class="fi ph">Optional description...</div></div>
+            <div class="calert">
+              <div class="cai">⚠️</div>
+              <div class="cat"><strong>Conflict Detected!</strong>This overlaps with <strong>Algorithm Design</strong> (13:00–15:00). Choose an action below.</div>
+            </div>
+            <div class="arow">
+              <button class="btns">Reschedule</button>
+              <button class="btnp" style="flex:1;border-radius:11px;padding:9px;font-size:11px;">Save Anyway</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S4: AI SCHEDULING -->
+  <div class="scrwrap">
+    <div class="scrlabel">Screen 4 — AI Scheduling Assistant ★</div>
+    <div class="phone">
+      <div class="screen" style="min-height:560px;">
+        <div class="sbar"><span style="font-size:11px;font-weight:700">9:43</span><span>◼◼◼ WiFi ▌</span></div>
+        <div class="aihdr">
+          <div class="aibadge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
+            <span>AI</span>
+          </div>
+          <div class="aisub">Smart Scheduling<br><strong style="color:var(--t500)">Online · Ready</strong></div>
+        </div>
+        <div class="chat">
+          <div class="bw b"><div class="bub b">Hi Yutero! 👋 I've analyzed your schedule today. What would you like help scheduling?</div></div>
+          <div class="bw u"><div class="bub u">I need 2 hours to study for HCI midterm. When's the best time today?</div></div>
+          <div class="bw b">
+            <div class="bub b">Based on your schedule, here are the best open slots I found:</div>
+            <div class="slots">
+              <div class="slot best">
+                <div style="flex:1"><div class="slt">10:15–12:15 <span class="besttag">Best</span></div><div class="slb">After HCI class · No conflicts</div></div>
+                <div class="spick">Pick</div>
+              </div>
+              <div class="slot">
+                <div style="flex:1"><div class="slt">17:30–19:30</div><div class="slb">After HIMTI meeting · Evening</div></div>
+                <div class="spick">Pick</div>
+              </div>
+              <div class="slot">
+                <div style="flex:1"><div class="slt">20:00–22:00</div><div class="slb">Late evening · Quiet time</div></div>
+                <div class="spick">Pick</div>
+              </div>
+            </div>
+          </div>
+          <div class="bw u"><div class="bub u">I'll take the 10:15 AM slot 👍</div></div>
+          <div class="bw b"><div class="bub b">✅ Done! <strong>HCI Midterm Study</strong> added at 10:15–12:15. Reminder set for 30 min before!</div></div>
+        </div>
+        <div class="aibar">
+          <div class="aiinput">Ask AI to schedule something...</div>
+          <div class="aisend"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2" fill="white"/></svg></div>
+        </div>
+        <div class="bnav">
+          <div class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></div>
+          <div class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Calendar</span></div>
+          <div class="ni on"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="4" stroke="#0a9268"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2" stroke="#0a9268"/></svg><span style="color:var(--t500)">AI</span></div>
+          <div class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg><span>Alerts</span></div>
+          <div class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profile</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S5: SMART REMINDER -->
+  <div class="scrwrap">
+    <div class="scrlabel">Screen 5 — Smart Reminder ★</div>
+    <div class="phone">
+      <div class="screen" style="min-height:560px;">
+        <div class="sbar"><span style="font-size:11px;font-weight:700">9:45</span><span>◼◼◼ WiFi ▌</span></div>
+        <div class="ihead">
+          <div class="backbtn"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></div>
+          <h3>Smart Reminders</h3>
+          <span class="act">+ Add</span>
+        </div>
+        <div class="rlist">
+          <div class="rlabel">Active</div>
+          <div class="rcard">
+            <div class="rctop"><div class="rdot" style="background:var(--t400)"></div><div class="rtit">Human-Computer Interaction</div><div class="tog on"></div></div>
+            <div class="rmeta">Class · <span>Today 08:00</span> · Room 406</div>
+            <div class="ropts"><div class="ro on">1 hr before</div><div class="ro off">30 min</div><div class="ro on">H-1 Day</div></div>
+          </div>
+          <div class="rcard">
+            <div class="rctop"><div class="rdot" style="background:var(--amber)"></div><div class="rtit">TA05 Prototype Submission</div><div class="tog on"></div></div>
+            <div class="rmeta">Assignment · <span>Today, due 23:59</span></div>
+            <div class="ropts"><div class="ro on">H-1 Day</div><div class="ro on">3 hrs before</div><div class="ro off">1 hr before</div></div>
+          </div>
+          <div class="rcard">
+            <div class="rctop"><div class="rdot" style="background:var(--lav)"></div><div class="rtit">HIMTI Weekly Meeting</div><div class="tog on"></div></div>
+            <div class="rmeta">Org · <span>Today 16:00</span> · Zoom</div>
+            <div class="ropts"><div class="ro off">H-1 Day</div><div class="ro on">1 hr before</div><div class="ro on">15 min before</div></div>
+          </div>
+          <div class="rlabel" style="margin-top:4px">Upcoming</div>
+          <div class="rcard" style="opacity:.65">
+            <div class="rctop"><div class="rdot" style="background:var(--t400)"></div><div class="rtit">Algorithm Design</div><div class="tog off"></div></div>
+            <div class="rmeta">Class · <span>Tomorrow 10:00</span> · Room 502</div>
+            <div class="ropts"><div class="ro off">H-1 Day</div><div class="ro off">1 hr before</div></div>
+          </div>
+        </div>
+        <div class="bnav">
+          <div class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></div>
+          <div class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Calendar</span></div>
+          <div class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg><span>AI</span></div>
+          <div class="ni on"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="#0a9268"/><path d="M13.73 21a2 2 0 01-3.46 0" stroke="#0a9268"/></svg><span style="color:var(--t500)">Alerts</span></div>
+          <div class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profile</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SECTION: SUPPORTING -->
+<div class="sechead">
+  <h2>Supporting Screens</h2><div class="secline"></div><span class="seccnt">3 screens</span>
+</div>
+<div class="grid">
+
+  <!-- S6: NOTIFICATIONS -->
+  <div class="scrwrap">
+    <div class="scrlabel">Screen 6 — Notifications</div>
+    <div class="phone">
+      <div class="screen" style="min-height:510px;">
+        <div class="sbar"><span style="font-size:11px;font-weight:700">9:46</span><span>◼◼◼ WiFi ▌</span></div>
+        <div class="ihead">
+          <div class="backbtn"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></div>
+          <h3>Notifications</h3>
+          <span class="act" style="color:var(--tx3)">Mark all read</span>
+        </div>
+        <div class="nlist">
+          <div class="nitem unr">
+            <div class="nico co"><svg viewBox="0 0 24 24" fill="none" stroke="var(--coral)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+            <div class="nb"><div class="nt">⚠ Schedule Conflict</div><div class="nd">UKM Badminton overlaps Algorithm Design 13:00–15:00. Tap to resolve.</div></div>
+            <div class="ntm">Just now</div>
+          </div>
+          <div class="nitem unr">
+            <div class="nico am"><svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+            <div class="nb"><div class="nt">🔔 Deadline Tomorrow</div><div class="nd">TA05 Prototype Submission due tomorrow 23:59. Don't forget!</div></div>
+            <div class="ntm">30m ago</div>
+          </div>
+          <div class="nitem unr">
+            <div class="nico tl"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg></div>
+            <div class="nb"><div class="nt">✅ AI Scheduled Study</div><div class="nd">HCI Midterm Study added at 10:15–12:15. Reminder set!</div></div>
+            <div class="ntm">1h ago</div>
+          </div>
+          <div class="nitem">
+            <div class="nico lv"><svg viewBox="0 0 24 24" fill="none" stroke="var(--lav)" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></div>
+            <div class="nb"><div class="nt">HIMTI Meeting Reminder</div><div class="nd">Weekly meeting starts in 1 hour at 16:00 via Zoom.</div></div>
+            <div class="ntm">2h ago</div>
+          </div>
+          <div class="nitem">
+            <div class="nico tl"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg></div>
+            <div class="nb"><div class="nt">Sync Complete</div><div class="nd">3 new classes and 2 deadlines imported from Binusmaya.</div></div>
+            <div class="ntm">Yesterday</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S7: SETTINGS -->
+  <div class="scrwrap">
+    <div class="scrlabel">Screen 7 — Settings & Profile</div>
+    <div class="phone">
+      <div class="screen" style="min-height:510px;">
+        <div class="sbar"><span style="font-size:11px;font-weight:700">9:47</span><span>◼◼◼ WiFi ▌</span></div>
+        <div class="pbanner">
+          <div class="pava">YD</div>
+          <div class="pinfo"><h3>Yutero Desyaca</h3><p>2902580255 · Computer Science</p><span class="pbadge">✓ Binusian Verified</span></div>
+        </div>
+        <div class="slist">
+          <div class="ssl">Account</div>
+          <div class="srow">
+            <div class="sico tl"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg></div>
+            <div class="stxt"><h4>Sync Binusmaya</h4><p>Last synced: 30 min ago</p></div>
+            <span class="chev">›</span>
+          </div>
+          <div class="srow">
+            <div class="sico am"><svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg></div>
+            <div class="stxt"><h4>Notifications</h4><p>Smart reminders, H-1 alerts</p></div>
+            <div class="tog on" style="width:30px;height:17px;"></div>
+          </div>
+          <div class="ssl">Preferences</div>
+          <div class="srow">
+            <div class="sico tl"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+            <div class="stxt"><h4>Calendar View</h4><p>Currently: Weekly</p></div>
+            <span class="chev">›</span>
+          </div>
+          <div class="srow">
+            <div class="sico lv"><svg viewBox="0 0 24 24" fill="none" stroke="var(--lav)" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg></div>
+            <div class="stxt"><h4>AI Assistant</h4><p>Auto-suggest study slots</p></div>
+            <div class="tog on" style="width:30px;height:17px;"></div>
+          </div>
+          <div class="srow">
+            <div class="sico am"><svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div>
+            <div class="stxt"><h4>Home Screen Widget</h4><p>Quick calendar glance</p></div>
+            <div class="tog on" style="width:30px;height:17px;"></div>
+          </div>
+          <div class="ssl">Security</div>
+          <div class="srow">
+            <div class="sico co"><svg viewBox="0 0 24 24" fill="none" stroke="var(--coral)" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></div>
+            <div class="stxt"><h4>Privacy & Security</h4><p>Credential encryption</p></div>
+            <span class="chev">›</span>
+          </div>
+          <div class="srow" style="border-color:#ffd7d4;">
+            <div class="sico co"><svg viewBox="0 0 24 24" fill="none" stroke="var(--coral)" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></div>
+            <div class="stxt"><h4 style="color:var(--coral)">Log Out</h4><p>Sign out from account</p></div>
+            <span class="chev" style="color:var(--coral)">›</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S8: BINUSMAYA SYNC -->
+  <div class="scrwrap">
+    <div class="scrlabel">Screen 8 — Binusmaya Sync Setup</div>
+    <div class="phone">
+      <div class="screen" style="min-height:510px;">
+        <div class="sbar"><span style="font-size:11px;font-weight:700">9:48</span><span>◼◼◼ WiFi ▌</span></div>
+        <div class="ihead">
+          <div class="backbtn"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></div>
+          <h3>Connect Binusmaya</h3>
+        </div>
+        <div class="oscreen">
+          <div class="syncill">
+            <div class="sring"></div><div class="sring"></div><div class="sring"></div>
+            <div class="sctr"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg></div>
+          </div>
+          <div class="otit">Sync with Binusmaya</div>
+          <div class="odesc">Connect your Binusian account to auto-import class schedules, GSLC sessions, and assignment deadlines.</div>
+          <div class="slist2">
+            <div class="step"><div class="snum done">✓</div><span>Log in with Binusian account</span></div>
+            <div class="step"><div class="snum">2</div><span>Authorize Timely to access schedule data</span></div>
+            <div class="step"><div class="snum">3</div><span>Choose data to import (classes, deadlines)</span></div>
+            <div class="step"><div class="snum">4</div><span>Calendar auto-updates going forward!</span></div>
+          </div>
+          <div class="fr" style="width:100%"><div class="fl">Binusmaya Password</div><div class="fi ph">Enter to authorize sync...</div></div>
+          <button class="btnp" style="width:100%;margin-top:10px;border-radius:12px;">Authorize & Sync Now</button>
+          <div style="font-size:9px;color:var(--tx3);text-align:center;margin-top:8px;">🔒 Credentials encrypted · Never stored in plain text</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<div style="width:100%;max-width:960px;text-align:center;margin-top:36px;padding-top:20px;border-top:1px solid var(--bd);">
+  <p style="font-size:11px;color:var(--tx3);line-height:2;">
+    <strong style="color:var(--tx2)">Timely</strong> · TA05 High-Fidelity Prototype · Human Computer Interaction<br>
+    Team: Yutero Desyaca · Apriandi Winathan · Nedvick Reynorio · Bina Nusantara University · 2026
+  </p>
+</div>
+
+</body>
+</html>
