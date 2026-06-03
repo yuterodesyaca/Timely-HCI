@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Timely – Smart Scheduling for Binusians</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --t50:#e0f5ef;--t100:#b3e6d5;--t200:#7dd4b8;--t300:#3fbf96;--t400:#12a97c;--t500:#0a9268;--t600:#077a56;--t700:#055f42;
+  --mint:#e8faf4;--coral:#ff6b5b;--amber:#f5a623;--lav:#7c6af7;
+  --bg:#f4f9f7;--card:#fff;--tx:#1a2e26;--tx2:#4a7060;--tx3:#8aada1;--bd:#d4ebe3;
+  --fn:'DM Sans',sans-serif;--fd:'DM Serif Display',serif;
+  --shadow:0 2px 12px rgba(10,146,104,.10);
+  --shadow-md:0 6px 24px rgba(10,146,104,.15);
+}
+body{font-family:var(--fn);background:#cdddd8;min-height:100vh;display:flex;align-items:center;justify-content:center;gap:32px;padding:24px;}
+
+/* DEVICE */
+.device{width:390px;height:844px;background:#0d0d0d;border-radius:52px;padding:12px;box-shadow:0 32px 80px rgba(0,0,0,.5),0 0 0 1px #2a2a2a;position:relative;overflow:hidden;flex-shrink:0;}
+.device::before{content:'';display:block;width:120px;height:34px;background:#0d0d0d;border-radius:0 0 22px 22px;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:100;}
+.device::after{content:'';display:block;width:110px;height:5px;background:#252525;border-radius:3px;position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:101;}
+.viewport{width:100%;height:100%;background:var(--bg);border-radius:42px;overflow:hidden;position:relative;display:flex;flex-direction:column;}
+
+/* SCREEN SYSTEM */
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateX(28px);transition:opacity .2s ease,transform .2s ease;background:var(--bg);}
+.screen.active{opacity:1;pointer-events:all;transform:translateX(0);}
+.screen.slide-out{transform:translateX(-28px);opacity:0;}
+
+/* STATUS BAR */
+.sbar{background:white;display:flex;justify-content:space-between;align-items:center;padding:10px 20px 5px;font-size:11px;font-weight:700;color:var(--tx);flex-shrink:0;z-index:10;}
+.sbar-left{display:flex;align-items:center;gap:6px;}
+.sbar-time{font-size:15px;font-weight:700;}
+.sbar-right{display:flex;align-items:center;gap:5px;font-size:11px;}
+
+/* SCROLLABLE BODY */
+.sbody{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+.sbody::-webkit-scrollbar{width:2px;}
+.sbody::-webkit-scrollbar-thumb{background:var(--t200);border-radius:2px;}
+
+/* BOTTOM NAV */
+.bnav{background:white;border-top:1px solid var(--bd);display:flex;justify-content:space-around;padding:8px 0 14px;flex-shrink:0;}
+.ni{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;flex:1;padding:2px 0;transition:transform .1s;position:relative;}
+.ni:active{transform:scale(.88);}
+.ni svg{width:22px;height:22px;}
+.ni span{font-size:9px;font-weight:600;color:var(--tx3);}
+.ni.on span{color:var(--t500);}
+.ni .badge{position:absolute;top:-2px;right:calc(50% - 18px);background:var(--coral);color:white;font-size:9px;font-weight:700;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid white;}
+
+/* SCREEN HEADER */
+.ihead{background:white;padding:13px 18px 11px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.ihead h3{font-size:16px;font-weight:700;color:var(--tx);flex:1;}
+.ihead .act{font-size:13px;font-weight:600;color:var(--t500);cursor:pointer;padding:4px 8px;border-radius:8px;transition:background .15s;}
+.ihead .act:hover{background:var(--mint);}
+.backbtn{width:32px;height:32px;border-radius:10px;background:var(--mint);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background .15s;}
+.backbtn:hover{background:var(--t100);}
+.backbtn svg{width:16px;height:16px;}
+
+/* TOAST */
+.toast{position:absolute;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(26,46,38,.92);color:white;padding:10px 18px;border-radius:12px;font-size:12px;font-weight:600;opacity:0;transition:opacity .22s,transform .22s;pointer-events:none;z-index:500;white-space:nowrap;max-width:310px;text-align:center;backdrop-filter:blur(4px);}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* MODAL */
+.modal-bg{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:300;opacity:0;pointer-events:none;transition:opacity .2s;padding:22px;}
+.modal-bg.open{opacity:1;pointer-events:all;}
+.modal{background:white;border-radius:22px;padding:24px 22px;width:100%;transform:scale(.92) translateY(10px);transition:transform .22s,opacity .22s;box-shadow:var(--shadow-md);}
+.modal-bg.open .modal{transform:scale(1) translateY(0);}
+.modal h3{font-size:17px;font-weight:700;color:var(--tx);margin-bottom:8px;}
+.modal p{font-size:13px;color:var(--tx2);line-height:1.65;margin-bottom:18px;}
+.modal-row{display:flex;gap:10px;}
+.mbtn{flex:1;padding:13px;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--fn);border:none;transition:all .15s;}
+.mbtn.sec{background:var(--mint);color:var(--t600);border:1.5px solid var(--t200);}
+.mbtn.sec:hover{background:var(--t100);}
+.mbtn.pri{background:var(--t500);color:white;}
+.mbtn.pri:hover{background:var(--t600);}
+.mbtn.danger{background:#fff0ef;color:var(--coral);border:1.5px solid #ffcfcb;}
+.mbtn.danger:hover{background:#ffe0de;}
+
+/* ONBOARDING */
+.onboard-overlay{position:absolute;inset:0;background:rgba(0,0,0,.78);z-index:400;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;opacity:0;pointer-events:none;transition:opacity .3s;}
+.onboard-overlay.open{opacity:1;pointer-events:all;}
+.ob-card{background:white;border-radius:24px;padding:28px 22px;width:100%;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;box-shadow:var(--shadow-md);}
+.ob-steps{display:flex;gap:7px;margin-bottom:2px;}
+.ob-dot{width:9px;height:9px;border-radius:50%;background:var(--bd);transition:background .2s,width .2s;}
+.ob-dot.act{background:var(--t500);width:24px;border-radius:5px;}
+.ob-ico{width:68px;height:68px;border-radius:22px;background:var(--mint);display:flex;align-items:center;justify-content:center;border:2px solid var(--t200);}
+.ob-ico svg{width:34px;height:34px;}
+.ob-title{font-family:var(--fd);font-size:22px;color:var(--tx);line-height:1.2;}
+.ob-desc{font-size:13px;color:var(--tx2);line-height:1.7;max-width:260px;}
+.ob-btn{width:100%;background:var(--t500);color:white;border:none;border-radius:14px;padding:14px;font-size:15px;font-weight:700;font-family:var(--fn);cursor:pointer;transition:background .15s,transform .1s;}
+.ob-btn:hover{background:var(--t600);}
+.ob-btn:active{transform:scale(.98);}
+.ob-skip{font-size:12px;color:var(--tx3);cursor:pointer;text-decoration:underline;padding:4px;}
+
+/* TOOLTIP */
+.help-btn{width:28px;height:28px;border-radius:50%;background:var(--t100);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;font-weight:700;color:var(--t600);flex-shrink:0;border:1.5px solid var(--t200);transition:all .15s;}
+.help-btn:hover{background:var(--t200);}
+.tooltip-box{position:absolute;right:16px;top:64px;background:rgba(26,46,38,.94);color:white;border-radius:12px;padding:11px 14px;font-size:12px;line-height:1.6;max-width:230px;z-index:200;opacity:0;pointer-events:none;transition:opacity .18s;box-shadow:0 4px 20px rgba(0,0,0,.25);}
+.tooltip-box.show{opacity:1;pointer-events:all;}
+.tooltip-box::after{content:'';position:absolute;top:-5px;right:12px;width:10px;height:10px;background:rgba(26,46,38,.94);transform:rotate(45deg);border-radius:2px;}
+
+/* FORM ELEMENTS */
+.fl{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;}
+.finput{width:100%;background:var(--mint);border:1.5px solid var(--bd);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--tx);font-family:var(--fn);outline:none;transition:border-color .15s,box-shadow .15s;}
+.finput:focus{border-color:var(--t400);box-shadow:0 0 0 3px rgba(10,146,104,.12);}
+.finput::placeholder{color:var(--tx3);}
+.finput.error{border-color:var(--coral);box-shadow:0 0 0 3px rgba(255,107,91,.12);}
+.ferr{font-size:11px;color:var(--coral);margin-top:-8px;display:none;font-weight:500;}
+.ferr.show{display:block;}
+
+/* BUTTONS */
+.btnp{width:100%;background:var(--t500);color:white;border:none;border-radius:14px;padding:14px;font-size:15px;font-weight:700;font-family:var(--fn);cursor:pointer;transition:background .15s,transform .1s,box-shadow .15s;}
+.btnp:hover{background:var(--t600);box-shadow:0 4px 16px rgba(10,146,104,.3);}
+.btnp:active{transform:scale(.98);}
+.btnp:disabled{background:var(--t200);cursor:not-allowed;box-shadow:none;}
+.btnb{width:100%;background:var(--mint);border:1.5px solid var(--t200);border-radius:14px;padding:12px;font-size:13px;font-weight:700;color:var(--t600);cursor:pointer;font-family:var(--fn);transition:background .15s;}
+.btnb:hover{background:var(--t100);}
+.divider{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--tx3);}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--bd);}
+
+/* ════════ SPLASH ════════ */
+#splash{background:linear-gradient(155deg,var(--t500) 0%,var(--t700) 100%);align-items:center;justify-content:center;gap:14px;}
+.sp-icon{width:82px;height:82px;background:rgba(255,255,255,.18);border-radius:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 32px rgba(0,0,0,.2);}
+.sp-icon svg{width:46px;height:46px;}
+.sp-title{font-family:var(--fd);font-size:44px;color:white;letter-spacing:-1.5px;}
+.sp-sub{font-size:13px;color:rgba(255,255,255,.72);text-align:center;line-height:1.55;max-width:210px;}
+.sp-loader{width:52px;height:4px;background:rgba(255,255,255,.2);border-radius:2px;overflow:hidden;margin-top:20px;}
+.sp-bar{height:100%;background:white;border-radius:2px;animation:spload 1.9s ease forwards;}
+@keyframes spload{0%{width:0}100%{width:100%}}
+.sp-ver{font-size:10px;color:rgba(255,255,255,.4);letter-spacing:.8px;margin-top:8px;}
+
+/* ════════ LOGIN ════════ */
+#login{background:linear-gradient(155deg,var(--t500),var(--t700));justify-content:flex-end;}
+.login-wrap{background:var(--bg);border-radius:32px 32px 0 0;padding:26px 22px 30px;display:flex;flex-direction:column;gap:13px;}
+/* Mengatur container utama agar logo dan teks sejajar ke samping secara rapi */
+.login-logo {
+  display: flex;
+  align-items: center;  
+  gap: 12px;            
+}
+
+.login-logo .ico-new {
+  width: 42px;       =
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent; 
+  flex-shrink: 0;       
+}
+
+=
+.login-logo h1 {
+  font-family: var(--fd);
+  font-size: 28px;
+  color: var(--t500);
+  line-height: 1.1;     =
+}
+
+.login-logo p {
+  font-size: 10px;
+  color: var(--tx3);
+  margin-top: -1px;
+}
+.login-title{font-size:21px;font-weight:700;color:var(--tx);}
+.fr{display:flex;flex-direction:column;gap:4px;}
+.forgot{text-align:right;font-size:12px;color:var(--t500);cursor:pointer;font-weight:600;margin-top:-6px;transition:color .15s;}
+.forgot:hover{color:var(--t600);}
+
+/* ════════ DASHBOARD ════════ */
+.dhead{background:white;padding:14px 18px 10px;border-bottom:1px solid var(--bd);flex-shrink:0;}
+.dhtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:11px;}
+.gr{font-size:11px;color:var(--tx3);}
+.gr strong{font-size:16px;color:var(--tx);font-weight:700;display:block;margin-top:1px;}
+.dhead-right{display:flex;align-items:center;gap:8px;}
+.ava{width:38px;height:38px;border-radius:50%;background:var(--t100);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--t600);cursor:pointer;transition:background .15s;flex-shrink:0;}
+.ava:hover{background:var(--t200);}
+.wstrip{display:flex;gap:3px;}
+.dc{flex:1;text-align:center;padding:6px 1px;border-radius:11px;cursor:pointer;transition:background .15s;position:relative;}
+.dc:hover{background:var(--mint);}
+.dc .dn{font-size:9px;font-weight:600;color:var(--tx3);}
+.dc .dd{font-size:14px;font-weight:700;color:var(--tx);margin-top:2px;}
+.dc.act{background:var(--t500);}
+.dc.act .dn,.dc.act .dd{color:white;}
+.dc.hasevent::after{content:'';width:4px;height:4px;border-radius:50%;background:var(--coral);position:absolute;bottom:3px;left:50%;transform:translateX(-50%);}
+.dc.act.hasevent::after{background:rgba(255,255,255,.7);}
+
+/* SUMMARY CHIPS */
+.sum-row{display:flex;gap:7px;padding:10px 16px 4px;flex-shrink:0;}
+.sum-chip{flex:1;background:white;border:1px solid var(--bd);border-radius:12px;padding:9px 8px;text-align:center;cursor:pointer;transition:all .15s;}
+.sum-chip:hover{border-color:var(--t300);background:var(--mint);transform:translateY(-1px);}
+.sum-chip .sv{font-size:19px;font-weight:700;color:var(--t500);}
+.sum-chip .sl{font-size:9px;color:var(--tx3);margin-top:1px;font-weight:500;}
+
+/* LEGEND */
+.legend-row{display:flex;gap:10px;padding:6px 18px 2px;flex-shrink:0;flex-wrap:wrap;}
+.lc{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:600;color:var(--tx2);}
+.ld{width:8px;height:8px;border-radius:50%;}
+
+/* AGENDA */
+.agenda{padding:6px 16px 100px;display:flex;flex-direction:column;gap:7px;}
+.adl{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.9px;padding:5px 2px 1px;}
+.aitem{background:white;border-radius:14px;padding:11px 13px;border-left:4px solid transparent;display:flex;align-items:center;gap:11px;box-shadow:0 1px 5px rgba(0,0,0,.06);cursor:pointer;transition:transform .15s,box-shadow .15s;}
+.aitem:hover{transform:translateY(-1px);box-shadow:var(--shadow);}
+.aitem:active{transform:scale(.99);}
+.aitem.cl{border-color:var(--t400);}
+.aitem.tk{border-color:var(--amber);}
+.aitem.org{border-color:var(--lav);}
+.aitem.cf{border-color:var(--coral);background:#fff5f4;}
+.aitem.done{opacity:.5;}
+.adot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.adot.cl{background:var(--t400);}
+.adot.tk{background:var(--amber);}
+.adot.org{background:var(--lav);}
+.adot.cf{background:var(--coral);}
+.ainfo{flex:1;min-width:0;}
+.atit{font-size:13px;font-weight:700;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.asub{font-size:10px;color:var(--tx3);margin-top:2px;}
+.atim{font-size:10px;font-weight:700;color:var(--tx2);text-align:right;flex-shrink:0;line-height:1.5;}
+.cbadge{background:#ff6b5b20;color:var(--coral);font-size:9px;font-weight:800;padding:2px 6px;border-radius:5px;margin-top:2px;}
+.done-badge{background:var(--t50);color:var(--t600);font-size:9px;font-weight:800;padding:2px 6px;border-radius:5px;margin-top:2px;}
+
+/* FAB */
+.fab{position:absolute;bottom:74px;right:16px;width:50px;height:50px;background:var(--t500);border-radius:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 22px rgba(10,146,104,.45);cursor:pointer;z-index:20;transition:transform .15s,box-shadow .15s;}
+.fab:hover{transform:translateY(-2px) scale(1.05);box-shadow:0 10px 30px rgba(10,146,104,.5);}
+.fab:active{transform:scale(.94);}
+.fab svg{width:24px;height:24px;}
+
+/* ════════ ADD TASK ════════ */
+#addtask{background:transparent;}
+.at-backdrop{position:absolute;inset:0;background:rgba(16,32,24,.5);backdrop-filter:blur(4px);}
+.at-sheet{position:absolute;bottom:0;left:0;right:0;background:white;border-radius:24px 24px 0 0;padding:12px 20px 28px;display:flex;flex-direction:column;gap:11px;transform:translateY(100%);transition:transform .32s cubic-bezier(.3,0,.2,1);box-shadow:0 -4px 32px rgba(0,0,0,.12);}
+.at-sheet.open{transform:translateY(0);}
+.handle{width:38px;height:5px;background:var(--bd);border-radius:3px;margin:0 auto 4px;}
+.stit{font-size:17px;font-weight:700;color:var(--tx);display:flex;align-items:center;justify-content:space-between;}
+.xbtn{width:28px;height:28px;background:var(--mint);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--tx2);cursor:pointer;transition:background .15s;}
+.xbtn:hover{background:var(--t100);}
+.chips{display:flex;gap:6px;flex-wrap:wrap;}
+.chip{padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid;cursor:pointer;transition:all .15s;font-family:var(--fn);}
+.chip.tl{border-color:var(--t300);color:var(--t600);background:var(--mint);}
+.chip.am{border-color:#f5a62360;color:#9a6500;background:#fffaec;}
+.chip.pk{border-color:#f0629260;color:#b03060;background:#fff0f5;}
+.chip.sk{border-color:#38b4f060;color:#006d9e;background:#f0f9ff;}
+.chip.sel{background:var(--t500)!important;color:white!important;border-color:var(--t500)!important;}
+.dtr{display:flex;gap:9px;}
+.dtr .fr{flex:1;}
+.calert{background:#fff3f2;border:1.5px solid #ffcfcb;border-radius:13px;padding:11px 13px;display:flex;gap:9px;animation:shake .38s ease;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.cat{font-size:11px;color:#c0392b;line-height:1.6;}
+.cat strong{display:block;font-size:13px;font-weight:700;margin-bottom:2px;}
+.arow{display:flex;gap:9px;}
+.btns{flex:1;padding:12px;border-radius:12px;background:var(--mint);border:1.5px solid var(--t200);font-size:13px;font-weight:700;color:var(--t600);cursor:pointer;font-family:var(--fn);transition:background .15s;}
+.btns:hover{background:var(--t100);}
+
+/* ════════ AI SCREEN ════════ */
+.aihdr{background:white;padding:13px 18px 11px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:11px;flex-shrink:0;}
+.aibadge{background:linear-gradient(135deg,var(--t400),var(--t700));border-radius:13px;padding:7px 11px;display:flex;align-items:center;gap:6px;box-shadow:0 2px 10px rgba(10,146,104,.28);}
+.aibadge svg{width:15px;height:15px;}
+.aibadge span{font-size:13px;font-weight:700;color:white;}
+.ai-status{width:8px;height:8px;border-radius:50%;background:#22d47a;flex-shrink:0;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.aisub{flex:1;font-size:11px;color:var(--tx2);line-height:1.4;}
+.chat{flex:1;padding:12px 15px;overflow-y:auto;display:flex;flex-direction:column;gap:11px;}
+.chat::-webkit-scrollbar{width:2px;}
+.chat::-webkit-scrollbar-thumb{background:var(--t200);border-radius:2px;}
+.bw{display:flex;flex-direction:column;gap:4px;}
+.bw.u{align-items:flex-end;}
+.bw.b{align-items:flex-start;}
+.bub{padding:10px 13px;border-radius:17px;max-width:87%;font-size:13px;line-height:1.6;}
+.bub.u{background:var(--t500);color:white;border-bottom-right-radius:5px;}
+.bub.b{background:white;color:var(--tx);border:1px solid var(--bd);border-bottom-left-radius:5px;}
+.btime{font-size:10px;color:var(--tx3);padding:0 4px;}
+.slots{display:flex;flex-direction:column;gap:6px;margin-top:4px;width:100%;}
+.slot{background:var(--mint);border:1.5px solid var(--t200);border-radius:13px;padding:9px 12px;display:flex;align-items:center;gap:9px;cursor:pointer;transition:all .15s;}
+.slot:hover{background:var(--t100);border-color:var(--t400);transform:translateX(3px);}
+.slot.best{border-color:var(--t400);background:var(--t50);}
+.slot.picked{opacity:.5;pointer-events:none;}
+.slt{font-size:12px;font-weight:700;color:var(--t600);flex:1;}
+.slb{font-size:10px;color:var(--tx2);margin-top:1px;}
+.spick{background:var(--t500);color:white;font-size:10px;font-weight:700;padding:3px 9px;border-radius:6px;transition:background .15s;white-space:nowrap;}
+.slot:hover .spick{background:var(--t600);}
+.besttag{font-size:9px;background:var(--t500);color:white;padding:1px 6px;border-radius:4px;font-weight:700;margin-left:5px;vertical-align:middle;}
+.slot-label{font-size:10px;font-weight:700;color:var(--t500);text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px;}
+.typing{display:flex;gap:4px;padding:11px 14px;background:white;border:1px solid var(--bd);border-radius:16px;border-bottom-left-radius:5px;width:fit-content;}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--tx3);animation:bounce .85s infinite;}
+.typing span:nth-child(2){animation-delay:.14s;}
+.typing span:nth-child(3){animation-delay:.28s;}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.aibar{background:white;border-top:1px solid var(--bd);padding:10px 15px;display:flex;gap:9px;align-items:center;flex-shrink:0;}
+.aiinput{flex:1;background:var(--mint);border:1.5px solid var(--bd);border-radius:22px;padding:9px 15px;font-size:13px;color:var(--tx3);font-family:var(--fn);outline:none;transition:border-color .15s,box-shadow .15s;}
+.aiinput:focus{border-color:var(--t400);color:var(--tx);box-shadow:0 0 0 3px rgba(10,146,104,.1);}
+.aisend{width:36px;height:36px;background:var(--t500);border-radius:11px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,transform .1s;flex-shrink:0;}
+.aisend:hover{background:var(--t600);}
+.aisend:active{transform:scale(.9);}
+.aisend svg{width:15px;height:15px;}
+
+/* ════════ REMINDERS ════════ */
+.rlist{padding:12px 16px 90px;display:flex;flex-direction:column;gap:8px;}
+.rlabel{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--tx3);padding:2px;}
+.rcard{background:white;border-radius:15px;padding:13px 15px;border:1.5px solid var(--bd);box-shadow:0 1px 5px rgba(0,0,0,.05);}
+.rctop{display:flex;align-items:center;gap:9px;margin-bottom:7px;}
+.rdot{width:11px;height:11px;border-radius:50%;flex-shrink:0;}
+.rtit{font-size:13px;font-weight:700;color:var(--tx);flex:1;}
+.tog{width:42px;height:23px;border-radius:12px;position:relative;cursor:pointer;flex-shrink:0;transition:background .2s;}
+.tog.on{background:var(--t500);}
+.tog.off{background:#bbb;}
+.tog::after{content:'';position:absolute;width:17px;height:17px;border-radius:50%;background:white;top:3px;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.2);}
+.tog.on::after{left:22px;}
+.tog.off::after{left:3px;}
+.rmeta{font-size:11px;color:var(--tx3);margin-bottom:9px;}
+.rmeta span{color:var(--tx2);font-weight:600;}
+.ropts{display:flex;gap:6px;flex-wrap:wrap;}
+.ro{padding:5px 11px;border-radius:8px;font-size:11px;font-weight:700;border:1.5px solid;cursor:pointer;transition:all .15s;font-family:var(--fn);}
+.ro.on{background:var(--t500);color:white;border-color:var(--t500);}
+.ro.off{background:var(--mint);color:var(--t600);border-color:var(--t300);}
+.ro:hover{transform:translateY(-1px);}
+
+/* ════════ NOTIFICATIONS ════════ */
+.notif-filter{display:flex;gap:6px;padding:10px 16px 6px;flex-shrink:0;}
+.nf-chip{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;border:1.5px solid var(--bd);color:var(--tx3);cursor:pointer;transition:all .15s;background:white;}
+.nf-chip.on{background:var(--t500);color:white;border-color:var(--t500);}
+.nlist{padding:4px 16px 90px;display:flex;flex-direction:column;gap:7px;}
+.nitem{background:white;border-radius:14px;padding:12px 13px;display:flex;gap:11px;align-items:flex-start;border:1px solid var(--bd);cursor:pointer;transition:transform .15s,box-shadow .15s;}
+.nitem:hover{transform:translateY(-1px);box-shadow:var(--shadow);}
+.nitem.unr{border-left:3px solid var(--t400);background:var(--mint);}
+.nico{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.nico svg{width:17px;height:17px;}
+.nico.tl{background:var(--t100);}
+.nico.am{background:#fff3dc;}
+.nico.co{background:#ffeeed;}
+.nico.lv{background:#f0eeff;}
+.nb{flex:1;min-width:0;}
+.nt{font-size:12px;font-weight:700;color:var(--tx);margin-bottom:2px;}
+.nd{font-size:11px;color:var(--tx2);line-height:1.5;}
+.ntm{font-size:10px;color:var(--tx3);white-space:nowrap;flex-shrink:0;}
+.udot{width:8px;height:8px;border-radius:50%;background:var(--t500);flex-shrink:0;margin-top:4px;}
+
+/* ════════ SETTINGS ════════ */
+.pbanner{background:linear-gradient(135deg,var(--t500),var(--t700));padding:22px 18px 18px;display:flex;align-items:center;gap:13px;flex-shrink:0;}
+.pava-wrap{position:relative;}
+.pava{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:white;border:2.5px solid rgba(255,255,255,.4);}
+.pstatus{position:absolute;bottom:1px;right:1px;width:14px;height:14px;border-radius:50%;background:#22d47a;border:2px solid var(--t700);}
+.pinfo h3{font-size:15px;font-weight:700;color:white;}
+.pinfo p{font-size:11px;color:rgba(255,255,255,.7);margin-top:2px;}
+.pbadge{background:rgba(255,255,255,.2);padding:3px 9px;border-radius:6px;font-size:9px;color:white;font-weight:700;margin-top:5px;display:inline-block;}
+.slist{padding:10px 16px 90px;display:flex;flex-direction:column;gap:6px;}
+.ssl{font-size:10px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--tx3);margin-top:8px;padding:0 2px;}
+.srow{background:white;border-radius:13px;padding:12px 13px;display:flex;align-items:center;gap:11px;border:1px solid var(--bd);cursor:pointer;transition:background .15s,transform .12s;}
+.srow:hover{background:var(--mint);transform:translateX(2px);}
+.sico{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.sico svg{width:17px;height:17px;}
+.sico.tl{background:var(--mint);}
+.sico.am{background:#fff3dc;}
+.sico.co{background:#ffeeed;}
+.sico.lv{background:#f0eeff;}
+.stxt{flex:1;}
+.stxt h4{font-size:13px;font-weight:700;color:var(--tx);}
+.stxt p{font-size:10px;color:var(--tx3);margin-top:1px;}
+.chev{color:var(--tx3);font-size:15px;}
+
+/* ════════ CALENDAR ════════ */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;padding:10px 18px 6px;background:white;border-bottom:1px solid var(--bd);flex-shrink:0;}
+.cal-nav span{font-size:15px;font-weight:700;color:var(--tx);}
+.cal-nav-btn{width:30px;height:30px;border-radius:9px;background:var(--mint);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s;}
+.cal-nav-btn:hover{background:var(--t100);}
+.cal-nav-btn svg{width:14px;height:14px;}
+.cal-grid{padding:10px 16px;}
+.cwl{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:5px;}
+.cwl span{text-align:center;font-size:10px;font-weight:700;color:var(--tx3);}
+.cdays{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+.cday{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--tx);cursor:pointer;transition:background .15s;position:relative;}
+.cday:hover{background:var(--mint);}
+.cday.today{background:var(--t500);color:white;}
+.cday.has::after{content:'';width:4px;height:4px;border-radius:50%;background:var(--amber);position:absolute;bottom:3px;}
+.cday.today::after{background:rgba(255,255,255,.7);}
+.cday.gray{color:var(--tx3);opacity:.5;}
+.cday.selected:not(.today){background:var(--t100);color:var(--t700);}
+.cal-events{padding:8px 16px 90px;display:flex;flex-direction:column;gap:7px;}
+.cal-events-title{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.9px;padding:2px;}
+
+/* ════════ SYNC ════════ */
+.oscreen{flex:1;display:flex;flex-direction:column;align-items:center;padding:18px 20px 28px;overflow-y:auto;gap:0;}
+.syncill{width:100%;background:var(--mint);border-radius:20px;height:130px;display:flex;align-items:center;justify-content:center;margin-bottom:16px;position:relative;overflow:hidden;flex-shrink:0;}
+.sring{width:55px;height:55px;border-radius:50%;border:2px solid var(--t300);position:absolute;animation:pr 2.2s ease-out infinite;}
+.sring:nth-child(2){width:85px;height:85px;animation-delay:.55s;opacity:.55;}
+.sring:nth-child(3){width:115px;height:115px;animation-delay:1.1s;opacity:.28;}
+@keyframes pr{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+.sctr{width:50px;height:50px;border-radius:16px;background:var(--t500);display:flex;align-items:center;justify-content:center;z-index:1;box-shadow:0 4px 18px rgba(10,146,104,.4);}
+.sctr svg{width:25px;height:25px;}
+.otit{font-family:var(--fd);font-size:21px;color:var(--tx);text-align:center;margin-bottom:5px;}
+.odesc{font-size:12px;color:var(--tx2);text-align:center;line-height:1.7;margin-bottom:16px;}
+.slist2{width:100%;display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+.step{display:flex;align-items:center;gap:11px;background:white;border-radius:12px;padding:11px 13px;border:1px solid var(--bd);transition:border-color .3s,background .3s;}
+.step.active{border-color:var(--t400);background:var(--mint);}
+.snum{width:24px;height:24px;border-radius:50%;background:var(--t500);color:white;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .3s;}
+.snum.done{background:var(--t300);}
+.step span{font-size:12px;color:var(--tx);font-weight:500;}
+.progress-wrap{width:100%;background:var(--bd);border-radius:6px;height:6px;overflow:hidden;margin-top:4px;}
+.progress-bar{height:100%;background:linear-gradient(90deg,var(--t400),var(--t600));border-radius:6px;transition:width .35s ease;}
+
+/* ════════ HELP ════════ */
+.helplist{padding:12px 16px 90px;display:flex;flex-direction:column;gap:9px;}
+.help-sec{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--tx3);padding:4px 2px;}
+.help-item{background:white;border-radius:14px;padding:13px 15px;border:1px solid var(--bd);cursor:pointer;transition:all .15s;}
+.help-item:hover{border-color:var(--t300);background:var(--mint);transform:translateX(2px);}
+.help-item h4{font-size:13px;font-weight:700;color:var(--tx);margin-bottom:3px;}
+.help-item p{font-size:12px;color:var(--tx2);line-height:1.6;}
+</style>
+</head>
+<body>
+
+<div class="device">
+<div class="viewport" id="vp">
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- MODAL -->
+  <div class="modal-bg" id="modal">
+    <div class="modal">
+      <h3 id="modal-title"></h3>
+      <p id="modal-body"></p>
+      <div class="modal-row" id="modal-row"></div>
+    </div>
+  </div>
+
+  <!-- ONBOARDING -->
+  <div class="onboard-overlay" id="onboard">
+    <div class="ob-card">
+      <div class="ob-steps">
+        <div class="ob-dot act" id="ob0"></div>
+        <div class="ob-dot" id="ob1"></div>
+        <div class="ob-dot" id="ob2"></div>
+      </div>
+      <div class="ob-ico" id="ob-ico"></div>
+      <div class="ob-title" id="ob-title"></div>
+      <div class="ob-desc" id="ob-desc"></div>
+      <button class="ob-btn" id="ob-btn" onclick="nextOnboard()">Lanjut →</button>
+      <div class="ob-skip" onclick="skipOnboard()">Lewati tur</div>
+    </div>
+  </div>
+
+  <!-- TOOLTIP -->
+  <div class="tooltip-box" id="tooltip"></div>
+
+  <!-- ══ SPLASH ══ -->
+  <div class="screen active" id="splash">
+    <div class="sp-icon">
+      <svg viewBox="0 0 46 46" fill="none"><circle cx="23" cy="23" r="17" stroke="white" stroke-width="2.5"/><path d="M23 14v9l5.5 3.2" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="sp-title">Timely</div>
+    <div class="sp-sub">Smart Scheduling Assistant untuk Mahasiswa Binus</div>
+    <div class="sp-loader"><div class="sp-bar"></div></div>
+    <div class="sp-ver">v4.0 · TA08 Final Build</div>
+  </div>
+
+  <!-- ══ LOGIN ══ -->
+  <div class="screen" id="login">
+    <div class="login-wrap">
+      <div class="login-logo" style="display: flex; align-items: center; gap: 12px;">
+  <div class="ico-new" style="width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: transparent;">
+    <svg viewBox="0 0 24 24" width="42" height="42" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="12" cy="12" r="9" stroke="#12a97c" stroke-width="2"/>
+      
+      <line x1="12" y1="3" x2="12" y2="5" stroke="#1a2e26" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="12" y1="19" x2="12" y2="21" stroke="#1a2e26" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="3" y1="12" x2="5" y2="12" stroke="#1a2e26" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="19" y1="12" x2="21" y2="12" stroke="#1a2e26" stroke-width="1.5" stroke-linecap="round"/>
+      
+      <path d="M9.5 12 L11.5 14 L17.5 8 C19.5 6, 21 8.5, 19.5 10.5 C18 12.5, 14.5 10.5, 12 12" 
+            stroke="#12a97c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      
+      <line x1="12" y1="12" x2="9" y2="9" stroke="#1a2e26" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+  </div>
+  
+  <div>
+    <h1>Timely</h1>
+    <p>Smart Scheduling for Binusians</p>
+  </div>
+</div>
+      <div class="login-title">Selamat datang! 👋</div>
+      <div class="fr">
+        <div class="fl">NIM / Email Binus</div>
+        <input class="finput" id="nim-input" placeholder="cth. 2902580255@binus.ac.id" type="text" oninput="clearErr('nim')"/>
+        <div class="ferr" id="nim-err">NIM / Email tidak boleh kosong</div>
+      </div>
+      <div class="fr">
+        <div class="fl">Password</div>
+        <input class="finput" id="pw-input" placeholder="Masukkan password" type="password" oninput="clearErr('pw')"/>
+        <div class="ferr" id="pw-err">Password tidak boleh kosong</div>
+      </div>
+      <div class="forgot" onclick="showToast('📧 Link reset dikirim ke email Binus kamu!')">Lupa password?</div>
+      <button class="btnp" onclick="doLogin()">Masuk ke Timely</button>
+      <div class="divider">atau</div>
+      <button class="btnb" onclick="doLogin()">🔗 Login dengan Binusmaya SSO</button>
+    </div>
+  </div>
+
+  <!-- ══ DASHBOARD ══ -->
+  <div class="screen" id="dashboard">
+    <div class="sbar">
+      <span class="sbar-time" id="clock">9:41</span>
+      <div style="display:flex;align-items:center;gap:7px;">
+        <div class="help-btn" onclick="showTip('Beranda menampilkan semua jadwalmu. Tap + untuk tambah task, tap ikon AI untuk saran jadwal otomatis.')">?</div>
+        <span style="font-size:11px;font-weight:700;">▲▲▲ WiFi ▌</span>
+      </div>
+    </div>
+    <div class="dhead">
+      <div class="dhtop">
+        <div class="gr">Selasa, 8 April 2026<strong id="greeting">Selamat pagi, Yutero! ☀️</strong></div>
+        <div class="dhead-right">
+          <div class="ava" onclick="goScreen('settings')">YD</div>
+        </div>
+      </div>
+      <div class="wstrip" id="wstrip">
+        <div class="dc" onclick="selDay(this,6)"><div class="dn">Min</div><div class="dd">6</div></div>
+        <div class="dc hasevent" onclick="selDay(this,7)"><div class="dn">Sen</div><div class="dd">7</div></div>
+        <div class="dc act" id="today-dc" onclick="selDay(this,8)"><div class="dn">Sel</div><div class="dd">8</div></div>
+        <div class="dc hasevent" onclick="selDay(this,9)"><div class="dn">Rab</div><div class="dd">9</div></div>
+        <div class="dc" onclick="selDay(this,10)"><div class="dn">Kam</div><div class="dd">10</div></div>
+        <div class="dc hasevent" onclick="selDay(this,11)"><div class="dn">Jum</div><div class="dd">11</div></div>
+        <div class="dc" onclick="selDay(this,12)"><div class="dn">Sab</div><div class="dd">12</div></div>
+      </div>
+    </div>
+    <div class="legend-row">
+      <div class="lc"><div class="ld" style="background:var(--t400)"></div>Kuliah</div>
+      <div class="lc"><div class="ld" style="background:var(--amber)"></div>Tugas</div>
+      <div class="lc"><div class="ld" style="background:var(--lav)"></div>Organisasi</div>
+      <div class="lc"><div class="ld" style="background:var(--coral)"></div>Konflik</div>
+    </div>
+    <div class="sum-row">
+      <div class="sum-chip" onclick="showToast('3 kelas hari ini')"><div class="sv">3</div><div class="sl">Kelas</div></div>
+      <div class="sum-chip" onclick="showToast('2 deadline aktif minggu ini')"><div class="sv" style="color:var(--amber)">2</div><div class="sl">Deadline</div></div>
+      <div class="sum-chip" onclick="openConflictModal()"><div class="sv" style="color:var(--coral)">1</div><div class="sl">Konflik</div></div>
+      <div class="sum-chip" onclick="goScreen('calendar')"><div class="sv" style="color:var(--lav)">4</div><div class="sl">Total</div></div>
+    </div>
+    <div class="sbody">
+      <div class="agenda">
+        <div class="adl">Hari ini — 8 April</div>
+        <div class="aitem cl done" onclick="showToast('✅ Selesai · HCI · Room 406 · 08:00–10:00')">
+          <div class="adot cl"></div>
+          <div class="ainfo"><div class="atit">Human-Computer Interaction</div><div class="asub">Room 406 · LEC · Dr. Yuliana</div></div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;">
+            <div class="atim">08:00<br>–10:00</div><span class="done-badge">DONE</span>
+          </div>
+        </div>
+        <div class="aitem tk" onclick="goScreen('reminders')">
+          <div class="adot tk"></div>
+          <div class="ainfo"><div class="atit">TA05 Prototype Submission</div><div class="asub">🔔 Pengingat H-1 aktif</div></div>
+          <div class="atim">Due<br>23:59</div>
+        </div>
+        <div class="aitem cf" onclick="openConflictModal()">
+          <div class="adot cf"></div>
+          <div class="ainfo"><div class="atit">UKM Badminton Practice</div><div class="asub" style="color:var(--coral)">⚠ Tap untuk selesaikan konflik</div></div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;">
+            <div class="atim">13:00<br>–15:00</div><span class="cbadge">KONFLIK</span>
+          </div>
+        </div>
+        <div class="aitem org" onclick="showToast('HIMTI Weekly Meeting · Zoom · 16:00–17:30')">
+          <div class="adot org"></div>
+          <div class="ainfo"><div class="atit">HIMTI Weekly Meeting</div><div class="asub">Organisasi · Zoom</div></div>
+          <div class="atim">16:00<br>–17:30</div>
+        </div>
+        <div class="adl">Besok — 9 April</div>
+        <div class="aitem cl" onclick="showToast('Algorithm Design · Room 502 · 10:00–12:00')">
+          <div class="adot cl"></div>
+          <div class="ainfo"><div class="atit">Algorithm Design</div><div class="asub">Room 502 · LEC</div></div>
+          <div class="atim">10:00<br>–12:00</div>
+        </div>
+        <div class="aitem tk" onclick="goScreen('reminders')">
+          <div class="adot tk"></div>
+          <div class="ainfo"><div class="atit">Software Engineering Report</div><div class="asub">🔕 Belum ada pengingat</div></div>
+          <div class="atim">Due<br>18:00</div>
+        </div>
+      </div>
+    </div>
+    <div class="fab" onclick="goScreen('addtask');openSheet()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </div>
+    <div class="bnav">
+      <div class="ni on" onclick="goScreen('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="#0a9268" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span style="color:var(--t500)">Beranda</span></div>
+      <div class="ni" onclick="goScreen('calendar')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Kalender</span></div>
+      <div class="ni" onclick="goScreen('ai')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><span>AI</span></div>
+      <div class="ni" onclick="goScreen('notifications')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg><span>Notif</span><div class="badge" id="notif-badge">3</div></div>
+      <div class="ni" onclick="goScreen('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil</span></div>
+    </div>
+  </div>
+
+  <!-- ══ ADD TASK ══ -->
+  <div class="screen" id="addtask">
+    <div class="at-backdrop" onclick="closeSheet()"></div>
+    <div class="at-sheet" id="atsheet">
+      <div class="handle"></div>
+      <div class="stit">Tambah Task Baru <div class="xbtn" onclick="closeSheet()">✕</div></div>
+      <div class="fr">
+        <div class="fl">Nama Task</div>
+        <input class="finput" id="taskname" placeholder="cth. UKM Badminton Practice" oninput="checkConflict();clearErr('task')"/>
+        <div class="ferr" id="task-err">Nama task tidak boleh kosong</div>
+      </div>
+      <div class="fr">
+        <div class="fl">Kategori</div>
+        <div class="chips">
+          <div class="chip tl" onclick="selChip(this)">Kuliah</div>
+          <div class="chip am" onclick="selChip(this)">Tugas</div>
+          <div class="chip pk" onclick="selChip(this)">Personal</div>
+          <div class="chip sk" onclick="selChip(this)">Org / UKM</div>
+        </div>
+      </div>
+      <div class="dtr">
+        <div class="fr"><div class="fl">Tanggal</div><input class="finput" type="date" id="taskdate" value="2026-04-08"/></div>
+        <div class="fr"><div class="fl">Waktu Mulai</div><input class="finput" type="time" id="tasktime" value="13:00" oninput="checkConflict()"/></div>
+      </div>
+      <div class="fr"><div class="fl">Catatan (opsional)</div><input class="finput" placeholder="Tambahkan deskripsi..."/></div>
+      <div class="calert" id="calert" style="display:none">
+        <span style="font-size:16px;flex-shrink:0;margin-top:1px">⚠️</span>
+        <div class="cat"><strong>Konflik Jadwal Terdeteksi!</strong>Task ini tumpang tindih dengan <strong>Algorithm Design</strong> (13:00–15:00). Pilih tindakan di bawah.</div>
+      </div>
+      <div class="arow">
+        <button class="btns" onclick="doReschedule()">Jadwalkan Ulang</button>
+        <button class="btnp" style="flex:1;border-radius:12px;font-size:14px;" onclick="saveTask()">Simpan Task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ AI ASSISTANT ══ -->
+  <div class="screen" id="ai">
+    <div class="sbar">
+      <span class="sbar-time">9:43</span>
+      <div style="display:flex;align-items:center;gap:7px;">
+        <div class="help-btn" onclick="showTip('Tanyakan AI kapan waktu terbaik untuk belajar. AI akan menganalisis jadwal kosongmu dan menyarankan slot optimal.')">?</div>
+        <span style="font-size:11px;font-weight:700;">▲▲▲ WiFi ▌</span>
+      </div>
+    </div>
+    <div class="aihdr">
+      <div class="aibadge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
+        <span>AI</span>
+      </div>
+      <div class="aisub"><strong style="color:var(--t500)">Smart Scheduling</strong><br>Analisis jadwal real-time</div>
+      <div class="ai-status"></div>
+      <span style="font-size:10px;color:var(--t500);font-weight:600;">Online</span>
+    </div>
+    <div class="chat" id="chatbox">
+      <div class="bw b">
+        <div class="bub b">Halo Yutero! 👋 Jadwalmu hari ini sudah saya analisis. Apa yang ingin kamu jadwalkan?</div>
+        <div class="btime">09:41</div>
+      </div>
+      <div class="bw u">
+        <div class="bub u">Butuh 2 jam belajar untuk UTS HCI. Kapan waktu terbaik hari ini?</div>
+        <div class="btime">09:42</div>
+      </div>
+      <div class="bw b">
+        <div class="bub b">Berdasarkan jadwalmu, berikut slot terbaik yang tersedia:</div>
+        <div class="slot-label">💡 Rekomendasi AI</div>
+        <div class="slots">
+          <div class="slot best" id="slot1" onclick="pickSlot('slot1','10:15–12:15','Setelah kelas HCI')">
+            <div style="flex:1"><div class="slt">10:15–12:15 <span class="besttag">Terbaik</span></div><div class="slb">Setelah HCI · Energi masih tinggi · 0 konflik</div></div>
+            <div class="spick">Pilih</div>
+          </div>
+          <div class="slot" id="slot2" onclick="pickSlot('slot2','17:30–19:30','Setelah HIMTI Meeting')">
+            <div style="flex:1"><div class="slt">17:30–19:30</div><div class="slb">Setelah rapat HIMTI · Sore hari</div></div>
+            <div class="spick">Pilih</div>
+          </div>
+          <div class="slot" id="slot3" onclick="pickSlot('slot3','20:00–22:00','Malam hari')">
+            <div style="flex:1"><div class="slt">20:00–22:00</div><div class="slb">Malam hari · Waktu tenang</div></div>
+            <div class="spick">Pilih</div>
+          </div>
+        </div>
+        <div class="btime">09:42</div>
+      </div>
+    </div>
+    <div class="aibar">
+      <input class="aiinput" id="aiinput" placeholder="Tanya AI untuk jadwalkan sesuatu..." onkeydown="if(event.key==='Enter')sendAI()"/>
+      <div class="aisend" onclick="sendAI()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2" fill="white"/></svg>
+      </div>
+    </div>
+    <div class="bnav">
+      <div class="ni" onclick="goScreen('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Beranda</span></div>
+      <div class="ni" onclick="goScreen('calendar')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Kalender</span></div>
+      <div class="ni on"><svg viewBox="0 0 24 24" fill="none" stroke="#0a9268" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg><span style="color:var(--t500)">AI</span></div>
+      <div class="ni" onclick="goScreen('notifications')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg><span>Notif</span></div>
+      <div class="ni" onclick="goScreen('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil</span></div>
+    </div>
+  </div>
+
+  <!-- ══ REMINDERS ══ -->
+  <div class="screen" id="reminders">
+    <div class="sbar">
+      <span class="sbar-time">9:45</span>
+      <div style="display:flex;align-items:center;gap:7px;">
+        <div class="help-btn" onclick="showTip('Aktifkan toggle untuk menyalakan pengingat. Pilih kapan kamu ingin diingatkan: H-1 (sehari sebelum), 1 jam, atau 15 menit sebelum kegiatan.')">?</div>
+        <span style="font-size:11px;font-weight:700;">▲▲▲ WiFi ▌</span>
+      </div>
+    </div>
+    <div class="ihead">
+      <div class="backbtn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></div>
+      <h3>Smart Reminder</h3>
+      <span class="act" onclick="goScreen('addtask');openSheet()">+ Tambah</span>
+    </div>
+    <div class="sbody">
+      <div class="rlist">
+        <div class="rlabel">Aktif</div>
+        <div class="rcard">
+          <div class="rctop"><div class="rdot" style="background:var(--t400)"></div><div class="rtit">Human-Computer Interaction</div><div class="tog on" id="tog1" onclick="toggleR('tog1')"></div></div>
+          <div class="rmeta">Kuliah · <span>Hari ini 08:00</span> · Room 406</div>
+          <div class="ropts"><div class="ro on" onclick="toggleRO(this)">1 jam sebelum</div><div class="ro off" onclick="toggleRO(this)">30 menit</div><div class="ro on" onclick="toggleRO(this)">H-1</div></div>
+        </div>
+        <div class="rcard">
+          <div class="rctop"><div class="rdot" style="background:var(--amber)"></div><div class="rtit">TA05 Prototype Submission</div><div class="tog on" id="tog2" onclick="toggleR('tog2')"></div></div>
+          <div class="rmeta">Tugas · <span>Hari ini, due 23:59</span></div>
+          <div class="ropts"><div class="ro on" onclick="toggleRO(this)">H-1</div><div class="ro on" onclick="toggleRO(this)">3 jam sebelum</div><div class="ro off" onclick="toggleRO(this)">1 jam sebelum</div></div>
+        </div>
+        <div class="rcard">
+          <div class="rctop"><div class="rdot" style="background:var(--lav)"></div><div class="rtit">HIMTI Weekly Meeting</div><div class="tog on" id="tog3" onclick="toggleR('tog3')"></div></div>
+          <div class="rmeta">Organisasi · <span>Hari ini 16:00</span> · Zoom</div>
+          <div class="ropts"><div class="ro off" onclick="toggleRO(this)">H-1</div><div class="ro on" onclick="toggleRO(this)">1 jam sebelum</div><div class="ro on" onclick="toggleRO(this)">15 menit</div></div>
+        </div>
+        <div class="rlabel" style="margin-top:4px">Mendatang</div>
+        <div class="rcard" style="opacity:.6">
+          <div class="rctop"><div class="rdot" style="background:var(--t400)"></div><div class="rtit">Algorithm Design</div><div class="tog off" id="tog4" onclick="toggleR('tog4')"></div></div>
+          <div class="rmeta">Kuliah · <span>Besok 10:00</span> · Room 502</div>
+          <div class="ropts"><div class="ro off" onclick="toggleRO(this)">H-1</div><div class="ro off" onclick="toggleRO(this)">1 jam sebelum</div></div>
+        </div>
+        <div class="rcard" style="opacity:.6">
+          <div class="rctop"><div class="rdot" style="background:var(--amber)"></div><div class="rtit">Software Engineering Report</div><div class="tog off" id="tog5" onclick="toggleR('tog5')"></div></div>
+          <div class="rmeta">Tugas · <span>Besok 18:00</span></div>
+          <div class="ropts"><div class="ro off" onclick="toggleRO(this)">H-1</div><div class="ro off" onclick="toggleRO(this)">3 jam sebelum</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="bnav">
+      <div class="ni" onclick="goScreen('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Beranda</span></div>
+      <div class="ni" onclick="goScreen('calendar')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Kalender</span></div>
+      <div class="ni" onclick="goScreen('ai')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg><span>AI</span></div>
+      <div class="ni on"><svg viewBox="0 0 24 24" fill="none" stroke="#0a9268" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg><span style="color:var(--t500)">Notif</span></div>
+      <div class="ni" onclick="goScreen('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil</span></div>
+    </div>
+  </div>
+
+  <!-- ══ NOTIFICATIONS ══ -->
+  <div class="screen" id="notifications">
+    <div class="sbar"><span class="sbar-time">9:46</span><span style="font-size:11px;font-weight:700;">▲▲▲ WiFi ▌</span></div>
+    <div class="ihead">
+      <div class="backbtn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></div>
+      <h3>Notifikasi</h3>
+      <span class="act" style="color:var(--tx3)" onclick="markAllRead()">Tandai dibaca</span>
+    </div>
+    <div class="notif-filter">
+      <div class="nf-chip on" onclick="filterNotif(this,'all')">Semua</div>
+      <div class="nf-chip" onclick="filterNotif(this,'konflik')">Konflik</div>
+      <div class="nf-chip" onclick="filterNotif(this,'deadline')">Deadline</div>
+      <div class="nf-chip" onclick="filterNotif(this,'ai')">AI</div>
+    </div>
+    <div class="sbody">
+      <div class="nlist">
+        <div class="nitem unr" id="notif1" data-type="konflik" onclick="openConflictModal();readNotif('notif1')">
+          <div class="nico co"><svg viewBox="0 0 24 24" fill="none" stroke="var(--coral)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+          <div class="nb"><div class="nt">⚠ Konflik Jadwal Terdeteksi</div><div class="nd">UKM Badminton bertabrakan dengan Algorithm Design 13:00–15:00.</div></div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;"><div class="ntm">Baru</div><div class="udot"></div></div>
+        </div>
+        <div class="nitem unr" id="notif2" data-type="deadline" onclick="goScreen('reminders');readNotif('notif2')">
+          <div class="nico am"><svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+          <div class="nb"><div class="nt">🔔 Deadline Besok!</div><div class="nd">TA05 Prototype Submission jatuh tempo besok pukul 23:59.</div></div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;"><div class="ntm">30m lalu</div><div class="udot"></div></div>
+        </div>
+        <div class="nitem unr" id="notif3" data-type="ai" onclick="goScreen('ai');readNotif('notif3')">
+          <div class="nico tl"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg></div>
+          <div class="nb"><div class="nt">✅ AI Berhasil Jadwalkan Sesi Belajar</div><div class="nd">Sesi HCI Midterm Study ditambahkan di 10:15–12:15 hari ini.</div></div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;"><div class="ntm">1j lalu</div><div class="udot"></div></div>
+        </div>
+        <div class="nitem" data-type="deadline" onclick="showToast('HIMTI Meeting dimulai dalam 1 jam · Zoom')">
+          <div class="nico lv"><svg viewBox="0 0 24 24" fill="none" stroke="var(--lav)" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></div>
+          <div class="nb"><div class="nt">Pengingat Rapat HIMTI</div><div class="nd">Rapat mingguan dimulai dalam 1 jam pukul 16:00 via Zoom.</div></div>
+          <div class="ntm">2j lalu</div>
+        </div>
+        <div class="nitem" data-type="ai" onclick="goScreen('sync')">
+          <div class="nico tl"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg></div>
+          <div class="nb"><div class="nt">Sinkronisasi Binusmaya Selesai</div><div class="nd">3 kelas dan 2 deadline berhasil diimpor.</div></div>
+          <div class="ntm">Kemarin</div>
+        </div>
+      </div>
+    </div>
+    <div class="bnav">
+      <div class="ni" onclick="goScreen('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Beranda</span></div>
+      <div class="ni" onclick="goScreen('calendar')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Kalender</span></div>
+      <div class="ni" onclick="goScreen('ai')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg><span>AI</span></div>
+      <div class="ni on"><svg viewBox="0 0 24 24" fill="none" stroke="#0a9268" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg><span style="color:var(--t500)">Notif</span></div>
+      <div class="ni" onclick="goScreen('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil</span></div>
+    </div>
+  </div>
+
+  <!-- ══ SETTINGS ══ -->
+  <div class="screen" id="settings">
+    <div class="sbar"><span class="sbar-time">9:47</span><span style="font-size:11px;font-weight:700;">▲▲▲ WiFi ▌</span></div>
+    <div class="pbanner">
+      <div class="pava-wrap"><div class="pava">YD</div><div class="pstatus"></div></div>
+      <div class="pinfo"><h3>Yutero Desyaca</h3><p>2902580255 · Ilmu Komputer · 2026</p><span class="pbadge">✓ Binusian Terverifikasi</span></div>
+    </div>
+    <div class="sbody">
+      <div class="slist">
+        <div class="ssl">Akun</div>
+        <div class="srow" onclick="goScreen('sync')">
+          <div class="sico tl"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg></div>
+          <div class="stxt"><h4>Sinkronisasi Binusmaya</h4><p>Terakhir: 30 menit lalu ✓</p></div>
+          <span class="chev">›</span>
+        </div>
+        <div class="srow" onclick="goScreen('notifications')">
+          <div class="sico am"><svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg></div>
+          <div class="stxt"><h4>Notifikasi</h4><p>3 notifikasi belum dibaca</p></div>
+          <div class="tog on" id="tog-s1" onclick="event.stopPropagation();toggleR('tog-s1')"></div>
+        </div>
+        <div class="ssl">Preferensi</div>
+        <div class="srow" onclick="goScreen('calendar')">
+          <div class="sico tl"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+          <div class="stxt"><h4>Tampilan Kalender</h4><p>Saat ini: Mingguan</p></div>
+          <span class="chev">›</span>
+        </div>
+        <div class="srow" onclick="goScreen('ai')">
+          <div class="sico lv"><svg viewBox="0 0 24 24" fill="none" stroke="var(--lav)" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg></div>
+          <div class="stxt"><h4>AI Scheduling Assistant</h4><p>Saran slot belajar otomatis</p></div>
+          <div class="tog on" id="tog-s2" onclick="event.stopPropagation();toggleR('tog-s2')"></div>
+        </div>
+        <div class="srow" onclick="showToast('🔲 Widget ditambahkan ke layar utama!')">
+          <div class="sico am"><svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div>
+          <div class="stxt"><h4>Widget Layar Utama</h4><p>Lihat jadwal cepat dari homescreen</p></div>
+          <div class="tog on" id="tog-s3" onclick="event.stopPropagation();toggleR('tog-s3')"></div>
+        </div>
+        <div class="ssl">Bantuan</div>
+        <div class="srow" onclick="goScreen('help')">
+          <div class="sico tl"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+          <div class="stxt"><h4>Bantuan & FAQ</h4><p>Panduan penggunaan Timely</p></div>
+          <span class="chev">›</span>
+        </div>
+        <div class="ssl">Keamanan</div>
+        <div class="srow" onclick="showToast('🔒 Data dienkripsi end-to-end · AES-256')">
+          <div class="sico co"><svg viewBox="0 0 24 24" fill="none" stroke="var(--coral)" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></div>
+          <div class="stxt"><h4>Privasi & Keamanan</h4><p>Enkripsi AES-256 aktif</p></div>
+          <span class="chev">›</span>
+        </div>
+        <div class="srow" style="border-color:#ffd7d4" onclick="openLogoutModal()">
+          <div class="sico co"><svg viewBox="0 0 24 24" fill="none" stroke="var(--coral)" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></div>
+          <div class="stxt"><h4 style="color:var(--coral)">Keluar</h4><p>Sign out dari akun ini</p></div>
+          <span class="chev" style="color:var(--coral)">›</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CALENDAR ══ -->
+  <div class="screen" id="calendar">
+    <div class="sbar"><span class="sbar-time">9:44</span><span style="font-size:11px;font-weight:700;">▲▲▲ WiFi ▌</span></div>
+    <div class="ihead">
+      <div class="backbtn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></div>
+      <h3 id="cal-title">April 2026</h3>
+      <span class="act" onclick="goScreen('addtask');openSheet()">+ Tambah</span>
+    </div>
+    <div class="cal-nav">
+      <div class="cal-nav-btn" onclick="showToast('◀ Maret 2026')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></div>
+      <span>April 2026</span>
+      <div class="cal-nav-btn" onclick="showToast('▶ Mei 2026')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></div>
+    </div>
+    <div class="sbody">
+      <div class="cal-grid">
+        <div class="cwl"><span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span></div>
+        <div class="cdays">
+          <div class="cday gray">30</div><div class="cday gray">31</div>
+          <div class="cday has" onclick="selCal(this,'1 Apr')">1</div><div class="cday has" onclick="selCal(this,'2 Apr')">2</div>
+          <div class="cday" onclick="selCal(this,'3 Apr')">3</div><div class="cday has" onclick="selCal(this,'4 Apr')">4</div>
+          <div class="cday" onclick="selCal(this,'5 Apr')">5</div><div class="cday" onclick="selCal(this,'6 Apr')">6</div>
+          <div class="cday has" onclick="selCal(this,'7 Apr')">7</div><div class="cday today" onclick="selCal(this,'8 Apr')">8</div>
+          <div class="cday has" onclick="selCal(this,'9 Apr')">9</div><div class="cday has" onclick="selCal(this,'10 Apr')">10</div>
+          <div class="cday has" onclick="selCal(this,'11 Apr')">11</div><div class="cday" onclick="selCal(this,'12 Apr')">12</div>
+          <div class="cday" onclick="selCal(this,'13 Apr')">13</div><div class="cday has" onclick="selCal(this,'14 Apr')">14</div>
+          <div class="cday has" onclick="selCal(this,'15 Apr')">15</div><div class="cday has" onclick="selCal(this,'16 Apr')">16</div>
+          <div class="cday has" onclick="selCal(this,'17 Apr')">17</div><div class="cday" onclick="selCal(this,'18 Apr')">18</div>
+          <div class="cday" onclick="selCal(this,'19 Apr')">19</div><div class="cday has" onclick="selCal(this,'20 Apr')">20</div>
+          <div class="cday has" onclick="selCal(this,'21 Apr · UTS HCI!')">21</div><div class="cday has" onclick="selCal(this,'22 Apr')">22</div>
+          <div class="cday has" onclick="selCal(this,'23 Apr')">23</div><div class="cday" onclick="selCal(this,'24 Apr')">24</div>
+          <div class="cday" onclick="selCal(this,'25 Apr')">25</div><div class="cday" onclick="selCal(this,'26 Apr')">26</div>
+          <div class="cday has" onclick="selCal(this,'27 Apr')">27</div><div class="cday has" onclick="selCal(this,'28 Apr')">28</div>
+          <div class="cday has" onclick="selCal(this,'29 Apr')">29</div><div class="cday" onclick="selCal(this,'30 Apr')">30</div>
+        </div>
+      </div>
+      <div class="cal-events">
+        <div class="cal-events-title">Kegiatan — 8 April (Hari ini)</div>
+        <div class="aitem cl done" onclick="showToast('✅ HCI Selesai · Room 406')"><div class="adot cl"></div><div class="ainfo"><div class="atit">Human-Computer Interaction</div><div class="asub">08:00–10:00 · Room 406</div></div></div>
+        <div class="aitem tk" onclick="goScreen('reminders')"><div class="adot tk"></div><div class="ainfo"><div class="atit">TA05 Prototype</div><div class="asub">Due 23:59</div></div></div>
+        <div class="aitem cf" onclick="openConflictModal()"><div class="adot cf"></div><div class="ainfo"><div class="atit">UKM Badminton</div><div class="asub" style="color:var(--coral)">⚠ Konflik 13:00–15:00</div></div></div>
+        <div class="aitem org" onclick="showToast('HIMTI Meeting · Zoom · 16:00')"><div class="adot org"></div><div class="ainfo"><div class="atit">HIMTI Weekly Meeting</div><div class="asub">16:00–17:30 · Zoom</div></div></div>
+      </div>
+    </div>
+    <div class="bnav">
+      <div class="ni" onclick="goScreen('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Beranda</span></div>
+      <div class="ni on"><svg viewBox="0 0 24 24" fill="none" stroke="#0a9268" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span style="color:var(--t500)">Kalender</span></div>
+      <div class="ni" onclick="goScreen('ai')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg><span>AI</span></div>
+      <div class="ni" onclick="goScreen('notifications')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg><span>Notif</span></div>
+      <div class="ni" onclick="goScreen('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profil</span></div>
+    </div>
+  </div>
+
+  <!-- ══ SYNC ══ -->
+  <div class="screen" id="sync">
+    <div class="sbar"><span class="sbar-time">9:48</span><span style="font-size:11px;font-weight:700;">▲▲▲ WiFi ▌</span></div>
+    <div class="ihead">
+      <div class="backbtn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></div>
+      <h3>Hubungkan Binusmaya</h3>
+    </div>
+    <div class="oscreen">
+      <div class="syncill">
+        <div class="sring"></div><div class="sring"></div><div class="sring"></div>
+        <div class="sctr"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg></div>
+      </div>
+      <div class="otit">Sinkronisasi Binusmaya</div>
+      <div class="odesc">Hubungkan akun Binusian kamu untuk mengimpor jadwal kuliah, GSLC, dan deadline tugas secara otomatis.</div>
+      <div class="slist2">
+        <div class="step done"><div class="snum done" id="s1">✓</div><span>Login dengan akun Binusian</span></div>
+        <div class="step" id="step-2"><div class="snum" id="s2">2</div><span>Otorisasi akses data jadwal</span></div>
+        <div class="step" id="step-3"><div class="snum" id="s3">3</div><span>Pilih data yang diimpor</span></div>
+        <div class="step" id="step-4"><div class="snum" id="s4">4</div><span>Kalender terupdate otomatis!</span></div>
+      </div>
+      <div style="width:100%;margin-bottom:6px;">
+        <div class="fl">Password Binusmaya</div>
+        <input class="finput" id="syncpass" placeholder="Masukkan password untuk otorisasi..." type="password" style="margin-top:5px;" oninput="clearErr('sync')"/>
+        <div class="ferr" id="sync-err" style="font-size:11px;margin-top:4px;">Password tidak boleh kosong</div>
+      </div>
+      <div style="width:100%;margin-bottom:12px;display:none;" id="sync-prog">
+        <div style="font-size:12px;color:var(--tx2);margin-bottom:6px;font-weight:600;" id="sync-lbl">Menghubungkan ke Binusmaya...</div>
+        <div class="progress-wrap"><div class="progress-bar" id="pbar" style="width:0%"></div></div>
+      </div>
+      <button class="btnp" onclick="doSync()" id="syncbtn">Otorisasi & Sinkronkan Sekarang</button>
+      <div style="font-size:11px;color:var(--tx3);text-align:center;margin-top:10px;line-height:1.6;">🔒 Kredensial dienkripsi AES-256<br>Tidak disimpan dalam teks biasa</div>
+    </div>
+  </div>
+
+  <!-- ══ HELP ══ -->
+  <div class="screen" id="help">
+    <div class="sbar"><span class="sbar-time">9:50</span><span style="font-size:11px;font-weight:700;">▲▲▲ WiFi ▌</span></div>
+    <div class="ihead">
+      <div class="backbtn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="var(--t500)" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></div>
+      <h3>Bantuan & FAQ</h3>
+    </div>
+    <div class="sbody">
+      <div class="helplist">
+        <div class="help-sec">Fitur Utama</div>
+        <div class="help-item" onclick="goScreen('addtask');openSheet()"><h4>➕ Tambah Task Baru</h4><p>Tap tombol + hijau di beranda. Isi nama, kategori, tanggal, dan waktu. Sistem otomatis mendeteksi konflik dengan jadwal akademik dari Binusmaya.</p></div>
+        <div class="help-item" onclick="goScreen('ai')"><h4>🤖 AI Scheduling Assistant</h4><p>Tap ikon AI di navigasi bawah. Ketik kebutuhanmu, contoh: "butuh 2 jam belajar". AI akan menganalisis jadwal kosongmu dan menyarankan 3 slot waktu optimal.</p></div>
+        <div class="help-item" onclick="goScreen('reminders')"><h4>🔔 Smart Reminder</h4><p>Buka menu Notif. Aktifkan toggle pada tiap kegiatan, lalu pilih waktu pengingat: H-1 (sehari sebelum), 1 jam, atau 15 menit sebelum kegiatan.</p></div>
+        <div class="help-sec">Sinkronisasi</div>
+        <div class="help-item" onclick="goScreen('sync')"><h4>🔄 Cara Sinkronisasi Binusmaya</h4><p>Buka Profil → Sinkronisasi Binusmaya. Masukkan password, lalu tap "Otorisasi & Sinkronkan". Jadwal dan deadline otomatis masuk ke kalender.</p></div>
+        <div class="help-sec">Konflik Jadwal</div>
+        <div class="help-item" onclick="openConflictModal()"><h4>⚠ Cara Menangani Konflik</h4><p>Konflik muncul saat 2 kegiatan bertabrakan. Timely mendeteksi otomatis dan tampilkan alert merah. Pilih "Jadwalkan Ulang" agar AI carikan slot lain, atau "Simpan Tetap" jika ingin tetap disimpan.</p></div>
+        <div class="help-sec">Tim Timely</div>
+        <div class="help-item" onclick="showToast('📧 timely@binus.ac.id')">
+          <h4>👥 Tim Pengembang</h4>
+          <p>Yutero Desyaca (2902580255) · Apriandi Winathan (2902578912) · Nedvick Reynorio (2902603151)<br>Bina Nusantara University · 2026</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ── STATE ──
+let history=[], cur='splash', obStep=0, tipTimer, toastTimer;
+let unreadCount=3;
+
+const obData=[
+  {ico:`<svg viewBox="0 0 34 34" fill="none" stroke="var(--t500)" stroke-width="2"><circle cx="17" cy="17" r="12"/><path d="M17 11v6l5 3" stroke-linecap="round"/></svg>`,
+   title:'Selamat Datang di Timely!',desc:'Asisten penjadwalan cerdas untuk mahasiswa Binus. Kenali 3 fitur utama dalam 1 menit!'},
+  {ico:`<svg viewBox="0 0 34 34" fill="none" stroke="var(--t500)" stroke-width="2"><rect x="4" y="4" width="26" height="26" rx="3"/><line x1="11" y1="2" x2="11" y2="8"/><line x1="23" y1="2" x2="23" y2="8"/><line x1="4" y1="14" x2="30" y2="14"/><circle cx="17" cy="22" r="4" fill="var(--t100)"/></svg>`,
+   title:'Tambah Task & Deteksi Konflik',desc:'Tap + untuk tambah kegiatan. Timely otomatis mendeteksi jika jadwalmu bertabrakan dan menawarkan solusi!'},
+  {ico:`<svg viewBox="0 0 34 34" fill="none" stroke="var(--t500)" stroke-width="2"><circle cx="17" cy="17" r="5"/><path d="M17 4v4M17 26v4M4 17h4M26 17h4M7.76 7.76l2.83 2.83M23.41 23.41l2.83 2.83M7.76 26.24l2.83-2.83M23.41 10.59l2.83-2.83"/></svg>`,
+   title:'AI & Smart Reminder',desc:'Biarkan AI menemukan slot belajar terbaik. Aktifkan reminder cerdas agar tidak pernah melewatkan deadline!'},
+];
+
+const aiReplies=[
+  'Baik! Saya sedang menganalisis kalendermu...',
+  'Saya temukan slot kosong Kamis 15:30–17:30. Mau ditambahkan?',
+  'Jadwal besok cukup padat. Jumat 10:00–12:00 terlihat kosong!',
+  'Selesai! Sesi belajar ditambahkan dan pengingat disetel 30 menit sebelumnya.',
+  'Ada deadline lain yang ingin kamu jadwalkan belajarnya?'
+];
+let aiIdx=0;
+
+// ── NAVIGATION ──
+function goScreen(id){
+  if(!document.getElementById(id)||id===cur)return;
+  const prev=document.getElementById(cur);
+  const next=document.getElementById(id);
+  prev.classList.remove('active');
+  next.classList.add('active');
+  next.style.transform='translateX(28px)';
+  requestAnimationFrame(()=>next.style.transform='');
+  if(id!=='addtask')history.push(cur);
+  cur=id; hideTip();
+  updateGreeting();
+}
+function goBack(){
+  if(!history.length){goScreen('dashboard');return;}
+  const p=history.pop();
+  document.getElementById(cur).classList.remove('active');
+  const pel=document.getElementById(p);
+  pel.classList.add('active');
+  pel.style.transform='translateX(-24px)';
+  requestAnimationFrame(()=>pel.style.transform='');
+  cur=p;
+}
+setTimeout(()=>goScreen('login'),2100);
+
+// ── GREETING ──
+function updateGreeting(){
+  const h=new Date().getHours();
+  const g=h<11?'Selamat pagi':h<15?'Selamat siang':h<18?'Selamat sore':'Selamat malam';
+  const el=document.getElementById('greeting');
+  if(el)el.textContent=`${g}, Yutero! ${h<11?'☀️':h<18?'🌤':'🌙'}`;
+}
+updateGreeting();
+
+// ── LOGIN ──
+function clearErr(f){
+  const el=document.getElementById(f+'-input')||document.getElementById(f+'pass');
+  const err=document.getElementById(f+'-err')||document.getElementById(f+'-err');
+  if(el)el.classList.remove('error');
+  const e2=document.getElementById(f==='-'?'ferr':f+'-err');
+  if(e2)e2.classList.remove('show');
+}
+function doLogin(){
+  const nim=document.getElementById('nim-input').value;
+  const pw=document.getElementById('pw-input').value;
+  let ok=true;
+  if(!nim){document.getElementById('nim-input').classList.add('error');document.getElementById('nim-err').classList.add('show');ok=false;}
+  else{document.getElementById('nim-input').classList.remove('error');document.getElementById('nim-err').classList.remove('show');}
+  if(!pw){document.getElementById('pw-input').classList.add('error');document.getElementById('pw-err').classList.add('show');ok=false;}
+  else{document.getElementById('pw-input').classList.remove('error');document.getElementById('pw-err').classList.remove('show');}
+  if(!ok)return;
+  showToast('✅ Login berhasil! Selamat datang, Yutero.');
+  setTimeout(()=>{goScreen('dashboard');setTimeout(()=>showOnboarding(),700);},600);
+}
+
+// ── ONBOARDING ──
+function showOnboarding(){obStep=0;renderOb();document.getElementById('onboard').classList.add('open');}
+function renderOb(){
+  const d=obData[obStep];
+  document.getElementById('ob-ico').innerHTML=d.ico;
+  document.getElementById('ob-title').textContent=d.title;
+  document.getElementById('ob-desc').textContent=d.desc;
+  document.getElementById('ob-btn').textContent=obStep<2?'Lanjut →':'🚀 Mulai!';
+  ['ob0','ob1','ob2'].forEach((id,i)=>{
+    const el=document.getElementById(id);
+    el.classList.toggle('act',i===obStep);
+  });
+}
+function nextOnboard(){if(obStep<2){obStep++;renderOb();}else skipOnboard();}
+function skipOnboard(){document.getElementById('onboard').classList.remove('open');showToast('💡 Tap ? kapan saja untuk bantuan');}
+
+// ── ADD TASK ──
+function openSheet(){setTimeout(()=>document.getElementById('atsheet').classList.add('open'),50);}
+function closeSheet(){document.getElementById('atsheet').classList.remove('open');setTimeout(goBack,300);}
+function selChip(el){document.querySelectorAll('.at-sheet .chip').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');checkConflict();}
+function checkConflict(){
+  const nm=document.getElementById('taskname').value.toLowerCase();
+  const t=document.getElementById('tasktime').value;
+  const h=parseInt((t||'0').split(':')[0]);
+  const conflict=(h>=13&&h<15)||nm.includes('badminton')||nm.includes('ukm');
+  document.getElementById('calert').style.display=conflict?'flex':'none';
+}
+function saveTask(){
+  const nm=document.getElementById('taskname').value;
+  if(!nm){document.getElementById('taskname').classList.add('error');document.getElementById('task-err').classList.add('show');return;}
+  document.getElementById('taskname').classList.remove('error');
+  document.getElementById('task-err').classList.remove('show');
+  showToast(`✅ Task "${nm}" berhasil ditambahkan!`);
+  document.getElementById('atsheet').classList.remove('open');
+  document.getElementById('taskname').value='';
+  document.getElementById('calert').style.display='none';
+  setTimeout(()=>goScreen('dashboard'),300);
+}
+function doReschedule(){
+  document.getElementById('atsheet').classList.remove('open');
+  setTimeout(()=>{goScreen('ai');showToast('🤖 AI mencari slot terbaik untuk kamu...');},300);
+}
+
+// ── AI ──
+function sendAI(){
+  const inp=document.getElementById('aiinput');
+  const msg=inp.value.trim();
+  if(!msg)return;
+  const chat=document.getElementById('chatbox');
+  appendBubble(chat,'u',msg);
+  inp.value='';
+  const tw=document.createElement('div');tw.className='bw b';
+  tw.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
+  chat.appendChild(tw);chat.scrollTop=chat.scrollHeight;
+  setTimeout(()=>{
+    chat.removeChild(tw);
+    appendBubble(chat,'b',aiReplies[aiIdx%aiReplies.length]);
+    aiIdx++;chat.scrollTop=chat.scrollHeight;
+  },1200);
+}
+function appendBubble(chat,type,text){
+  const bw=document.createElement('div');bw.className=`bw ${type}`;
+  const now=new Date();const tm=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  bw.innerHTML=`<div class="bub ${type}">${text}</div><div class="btime">${tm}</div>`;
+  chat.appendChild(bw);
+}
+function pickSlot(id,time,label){
+  const slot=document.getElementById(id);
+  slot.classList.add('picked');
+  const spick=slot.querySelector('.spick');
+  if(spick)spick.textContent='✓';
+  const chat=document.getElementById('chatbox');
+  appendBubble(chat,'u',`Saya pilih slot ${time} 👍`);
+  const tw=document.createElement('div');tw.className='bw b';
+  tw.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
+  chat.appendChild(tw);chat.scrollTop=chat.scrollHeight;
+  setTimeout(()=>{
+    chat.removeChild(tw);
+    appendBubble(chat,'b',`✅ <strong>Sesi Belajar HCI</strong> ditambahkan pada ${time} (${label}). Pengingat disetel 30 menit sebelumnya!`);
+    chat.scrollTop=chat.scrollHeight;
+    showToast('✅ Sesi belajar berhasil dijadwalkan!');
+  },1000);
+}
+
+// ── REMINDERS ──
+function toggleR(id){
+  const el=document.getElementById(id);
+  el.classList.toggle('on');el.classList.toggle('off');
+  showToast(el.classList.contains('on')?'🔔 Pengingat diaktifkan':'🔕 Pengingat dimatikan');
+}
+function toggleRO(el){
+  el.classList.toggle('on');el.classList.toggle('off');
+  showToast(el.classList.contains('on')?'✅ Opsi pengingat aktif':'⭕ Opsi pengingat nonaktif');
+}
+
+// ── NOTIFICATIONS ──
+function readNotif(id){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.classList.remove('unr');
+  const dot=el.querySelector('.udot');if(dot)dot.remove();
+  unreadCount=Math.max(0,unreadCount-1);
+  const badge=document.getElementById('notif-badge');
+  if(badge){if(unreadCount>0)badge.textContent=unreadCount;else badge.style.display='none';}
+}
+function markAllRead(){
+  document.querySelectorAll('.nitem.unr').forEach(n=>{
+    n.classList.remove('unr');const d=n.querySelector('.udot');if(d)d.remove();
+  });
+  unreadCount=0;
+  const badge=document.getElementById('notif-badge');if(badge)badge.style.display='none';
+  showToast('✅ Semua notifikasi sudah dibaca');
+}
+function filterNotif(el,type){
+  document.querySelectorAll('.nf-chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  document.querySelectorAll('.nitem').forEach(n=>{
+    n.style.display=(type==='all'||n.dataset.type===type)?'flex':'none';
+  });
+}
+
+// ── CALENDAR ──
+function selCal(el,label){
+  document.querySelectorAll('.cday').forEach(c=>c.classList.remove('selected'));
+  if(!el.classList.contains('today'))el.classList.add('selected');
+  showToast(`📅 ${label}`);
+}
+function selDay(el,d){
+  document.querySelectorAll('.dc').forEach(c=>c.classList.remove('act'));
+  el.classList.add('act');
+  showToast(`Menampilkan jadwal ${d} April 2026`);
+}
+
+// ── CONFLICT MODAL ──
+function openConflictModal(){
+  openModal('⚠ Konflik Jadwal',
+    'UKM Badminton Practice (13:00–15:00) bertabrakan dengan Algorithm Design. Pilih tindakan yang ingin kamu lakukan:',
+    [{l:'Abaikan',c:'sec',fn:"closeModal()"},
+     {l:'Minta AI',c:'pri',fn:"closeModal();goScreen('ai');showToast('🤖 AI mencari slot pengganti...')"}]);
+}
+function openLogoutModal(){
+  openModal('Keluar dari Timely?',
+    'Kamu yakin ingin sign out? Data jadwal yang sudah tersinkron akan tetap tersimpan.',
+    [{l:'Batal',c:'sec',fn:"closeModal()"},
+     {l:'Keluar',c:'danger',fn:"closeModal();goScreen('login')"}]);
+}
+function openModal(title,body,btns){
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-body').textContent=body;
+  document.getElementById('modal-row').innerHTML=btns.map(b=>`<button class="mbtn ${b.c}" onclick="${b.fn}">${b.l}</button>`).join('');
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+
+// ── SYNC ──
+function doSync(){
+  const pass=document.getElementById('syncpass').value;
+  if(!pass){
+    document.getElementById('syncpass').classList.add('error');
+    document.getElementById('sync-err').classList.add('show');
+    return;
+  }
+  document.getElementById('syncpass').classList.remove('error');
+  document.getElementById('sync-err').classList.remove('show');
+  document.getElementById('syncbtn').disabled=true;
+  document.getElementById('syncbtn').textContent='Menyinkronkan...';
+  document.getElementById('sync-prog').style.display='block';
+  const pbar=document.getElementById('pbar');
+  const lbl=document.getElementById('sync-lbl');
+  const steps=[{id:'s2',stepId:'step-2',pct:30,msg:'Mengimpor jadwal kuliah...'},
+               {id:'s3',stepId:'step-3',pct:65,msg:'Mengimpor deadline tugas...'},
+               {id:'s4',stepId:'step-4',pct:100,msg:'Sinkronisasi selesai! ✅'}];
+  let p=0;
+  const iv=setInterval(()=>{
+    p+=1.5;
+    pbar.style.width=Math.min(p,100)+'%';
+    steps.forEach(s=>{
+      if(p>=s.pct&&document.getElementById(s.id).textContent!=='✓'){
+        document.getElementById(s.id).textContent='✓';
+        document.getElementById(s.id).classList.add('done');
+        document.getElementById(s.stepId).classList.add('done');
+        lbl.textContent=s.msg;
+      }
+    });
+    if(p>=100){
+      clearInterval(iv);
+      document.getElementById('syncbtn').textContent='✅ Sinkronisasi Berhasil!';
+      document.getElementById('syncbtn').style.background='var(--t300)';
+      showToast('🎉 3 kelas & 2 deadline berhasil diimpor!');
+      setTimeout(()=>goScreen('dashboard'),1800);
+    }
+  },30);
+}
+
+// ── TOOLTIP ──
+function showTip(msg){
+  const t=document.getElementById('tooltip');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(tipTimer);
+  tipTimer=setTimeout(hideTip,4000);
+}
+function hideTip(){document.getElementById('tooltip').classList.remove('show');}
+document.addEventListener('click',e=>{if(!e.target.closest('.help-btn')&&!e.target.closest('.tooltip-box'))hideTip();});
+
+// ── TOAST ──
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ── CLOCK ──
+function tick(){
+  const n=new Date();
+  const el=document.getElementById('clock');
+  if(el)el.textContent=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+}
+tick();setInterval(tick,15000);
+</script>
+</body>
+</html>
